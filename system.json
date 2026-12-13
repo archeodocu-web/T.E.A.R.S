@@ -1,8 +1,8 @@
 {
   "id": "tears",
-  "title": "T.E.A.R.S. – Version 0.1.18",
-  "description": "T.E.A.R.S. Foundry VTT with NPC melee attack balancing, fast header attack buttons, automatic attack damage, and a clean infected-cat portrait.",
-  "version": "0.1.18",
+  "title": "T.E.A.R.S. – Version 0.1.27",
+  "description": "T.E.A.R.S. Foundry VTT with signed talent values and probe modifiers, viewport-sized inventory item picker, wrapped inventory labels and compact quantity fields.",
+  "version": "0.1.27",
   "authors": [
     {
       "name": "T.E.A.R.S. System Conversion"

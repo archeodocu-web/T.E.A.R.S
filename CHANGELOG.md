@@ -1,3 +1,88 @@
+# Changelog
+
+## 0.1.27
+- Talentwerte und einmalige Probenmodifikatoren akzeptieren signierte ganze Zahlen (auch negative Werte) und werden numerisch gespeichert.
+- Negative Talentwerte bleiben in Proben- und Talentwertberechnungen erhalten, sofern kein positiver fester Berufsgrundwert als Mindestwert greift.
+- Der Item-Erstellungsdialog erzwingt beim Öffnen die verfügbare Fensterbreite; die Symbolauswahl nutzt ein größeres Fünf-Spalten-Raster mit lesbaren mehrzeiligen Beschriftungen.
+- Inventarzeilen, Mengenfelder und lange Gegenstandsnamen bleiben innerhalb ihrer Fensterbreite.
+
+## 0.1.26
+
+- Fixed unlimited signed talent modifiers: removed invalid HTML pattern and maxlength, removed the arbitrary +/-999 ceiling, and retained finite integer validation only. Negative modifiers subtract from effective talent points; positive values remain supported.
+- When a character's per-round parry quota is exhausted against a Trauernder, the parry is treated as unavailable and the non-parryable follow-up attack is executed. If it hits, the grapple card explicitly presents the ally-rescue rule; the chat context action labels the +5 attack / +4 damage rescue option.
+- When a normal attack's defender has exhausted the parry quota, the defence is marked as resolved without a parry so the damage action is unlocked rather than leaving the chat action pending.
+- Armor SVG categories now write armorType and armorLocation directly when creating an armor item: gloves/hands, armguards/arms, hipguards/hips, boots/feet, legguards/legs, helmet/head, vest/torso, clothing/torso and cloak/torso.
+- Enlarged the item creation dialog and rebuilt its SVG icon grid with wider, consistent tiles, stable icon sizing and readable multi-line captions.
+- Avoided calling unsetFlag on Combat documents after Foundry has already deleted them, fixing the stale CombatEncounters ID error seen in the console.
+- Added a direct German fallback for the item-name-required notification if Foundry cannot resolve the localization key.
+
+---
+
+# T.E.A.R.S. 0.1.25
+
+- Expanded the armor SVG gallery with separate icons for gloves/hand protection, arm guards, leg guards, general clothing and cloaks; retained head, footwear and general armor categories.
+- Selecting a body-part armor SVG now pre-fills the armor type and covered body part in the armor sheet; the values remain editable. Equipped armor coverage reads the body-part fields and legacy category fallbacks.
+- Fixed text wrapping for generic inventory items so long names and descriptions stay inside their row instead of being clipped.
+- Changed one-time talent modifiers to signed text inputs and validate integers from -999 through +999, accepting values such as +3 and -5.
+- Added a per-character parry tracker for each Foundry combat round, with a default quota of one parry and GM-configurable options for one, two, three or unlimited parries. The same incoming attack message can only be parried once; pending rolls are locked against duplicate clicks.
+- Added parry usage to the combat tracker and to parry chat results. Weapon parries, chat-context parries against player/NPC attacks, Trauernden parries and unarmed parries all consume the same quota.
+- The Foundry native combat round remains responsible for advancing after the last combatant. The T.E.A.R.S. counter now follows native round changes automatically; the manual +1 and reset controls remain as fallback/recovery controls.
+- Clarification: the rulebook lets the GM decide whether to allow parries and does not specify a numeric per-round maximum. The default one-parry limit is therefore an editable campaign rule, not a quoted core rule.
+
+---
+
+# T.E.A.R.S. 0.1.24
+
+- Added green hover illumination, icon emphasis, lift feedback and keyboard-focus treatment to talent roll buttons.
+- Added a subtle hover highlight to the three attribute-die preview chips.
+- Fixed talent-row grid alignment: fixed columns for talent points, one-time modifier, roll button and edit button; weapon-talent status spans the correct columns so edit controls no longer shift into the roll-button column.
+- Kept the same grid at narrow widths with compact sizing instead of collapsing to a three-column layout that caused controls to drift.
+- Added reduced-motion handling for the new hover effects.
+
+---
+
+# T.E.A.R.S. 0.1.23
+
+- Inventory now uses an explicit green state for equipped weapons and armor; unequipped items remain neutral and are not dimmed.
+- Added armor body locations (hands, arms, feet, legs, head, torso, hips) and armor categories for gloves, boots, arm guards, leg guards, helmets and vests.
+- Selecting gloves, boots, arm guards or leg guards automatically assigns the corresponding body location. Equipped armor is now read automatically for hand protection and Kampfsport padding checks.
+- Removed manual, disconnected armor checkboxes from unarmed and ally-rescue dialogs; protection is read from equipped armor inventory items.
+- Added a one-time numeric modifier beside each rollable talent in the Talents tab. The value is applied to that next talent test and reset to zero afterward.
+- Fixed alignment of the three attribute dice in the Talents tab and tightened the Chat talent-roll row grid so die faces and results stay aligned.
+- Reworked the Schlaf/Regeneration dialog into a responsive two-column form with vertically aligned checkbox labels and increased dialog width; widened and cleaned the Beruhigen dialog.
+
+---
+
+# T.E.A.R.S. 0.1.22
+
+- Character combat tab now lists only equipped weapons and displays the best available ranged-class attack target; each attack still prompts for its selected range class. If scene units and both tokens allow measurement, the chosen class is checked against actual token distance.
+- Parade resolution lets the player choose which equipped weapon is used; only that weapon's PA allocation is applied.
+- Added an explicit Handgemenge panel to the character combat tab, with Freikämpfen and a dedicated Bajonettstoß action when a firearm with a mounted bayonet is equipped.
+- Fixed the undefined `critical` reference in the unarmed attack chat output.
+- Unarmed Ringen and Kampfsport damage now preserve the rulebook's exact KK/5 and GE/3 divisors instead of rounding the attribute quotient.
+- Unarmed attacks now include stance modifiers, T.E.A.R.S. resource penalties and the Handgemenge penalty exactly once; a successful melee attack frees the attacker from the grapple.
+- Ringen/Kampfsport attack and parry allocations are validated against the full effective talent value; untrained unarmed attacks cannot receive allocated talent points.
+- Successful unarmed attacks against a selected target (or the grappling Trauernder when freeing oneself) store the target and damage formula in the chat combat action, enabling the same parade/damage context workflow as weapon attacks.
+- A successful parade with a pointed melee weapon or blade against an unarmed attacker now offers half weapon damage; damage cards retain the target so it can be applied from chat.
+- Characters already caught in a Handgemenge cannot be selected as helpers to free another character.
+- Weapon and unarmed attack cards report critical success/failure and successful attacks can be followed by the chat-context parade/damage flow.
+- This update follows the wording on rulebook pp. 40–44. The book gives no numeric distance threshold for a helper being "nearby" and no precise mechanical consequence for missing Kampfsport padding, so neither is silently invented.
+
+---
+
+# T.E.A.R.S. 0.1.21
+
+- Added weapon subcategories for pistols/revolvers, rifles, shotguns, bows, crossbows, thrown weapons and melee weapon groups. Choosing a category sets the matching T.E.A.R.S. weapon talent and attack mode.
+- Added pre-mounted bayonet configuration to firearm items, including editable melee talent, attack-point allocation and optional damage formula.
+- A bayonet-equipped firearm can be used as a melee weapon while the wielder is in a Trauernden handgemenge; it uses ATN, bayonet talent points and the handgemenge penalty.
+- Restricted the targeted rescue shot to firearms (pistols, rifles and shotguns); bows and crossbows do not qualify for the firearm-specific rule.
+- Added a rescue chooser for helpers: equipped melee weapon, targeted firearm shot, bayonet or unarmed rescue attack.
+- Implemented unarmed rescue damage using the rulebook formulas for Ringen/Faustkampf, Kampfsport and untrained punches, including hand protection / Kampfsport padding checks and self-damage.
+- Added a chat-context action for a grappled character to attempt escape with an equipped, pre-mounted bayonet.
+- Rulebook pp. 43–44 names a pre-modified firearm (e.g. bayonet) as an exception to firearms being unusable in a handgemenge and describes the helper attack bonus (+5 attack, +4 damage) and targeted shot. The book does not prescribe a universal bayonet damage formula; the weapon's damage formula is reused by default.
+
+---
+
 # T.E.A.R.S. 0.1.12
 
 - Store and display the positive T.E.A.R.S. INI value in Foundry.
@@ -87,3 +172,27 @@ The more extensive Trauernden, infection, and specialized combat workflows requi
 - Chat output now explicitly marks a successful/failed attack; damage is automatically rolled only after a hit.
 - Replaced the infected-cat portrait with a full, clean transparent cutout and set it as the default cat image.
 - Existing generated NPC actors are clamped into their selected level's melee-AT band on GM world startup; values already inside the band are preserved.
+
+
+## 0.1.19 – Regelmechaniken ergänzt
+- Schlafregeneration für LE und GG nach den Tabellen auf S. 14–15.
+- Zustandsanzeige für Erschöpfung, Angst, Muffensausen, Verwirrung, Paranoia, Panik und GG 0.
+- Einmal tägliches Beruhigen/Angst lindern mit 1W6+5 GG nach erfolgreicher Talentprobe.
+- Wiederholungsversuche für Harte Nuss, Noch mal auf Anfang und Respektsperson nach fehlgeschlagener passender Talentprobe.
+- SL-Proben mit einmaligem Modifikator und verdecktem Würfeln.
+- Trauernden-Folgeangriff, Handgemenge, Selbstbefreiung, Biss, Körperstellenwurf und Infektionsablauf.
+- Waffenloser Angriff: Grundschaden, Ringen und Kampfsport.
+- Im Handgemenge sind reine Distanzwaffen gesperrt; Proben erhalten den zusätzlichen Malus von 5.
+- Optionaler Kampfzähler im Combat Tracker für INI-Multiplikatoren.
+
+
+## Version 0.1.20 – Chat-Kampfaktionen und Waffen-Distanzprofile
+- Fernkampfwaffen erhalten beim Umstellen auf Distanzkampf automatisch eine editierbare Distanzklassen-Treppe, proportional aus dem verfügbaren Waffentalentwert verteilt.
+- Die im Regelwerk genannte Beispielverteilung 5/4/3/2/1 kann alternativ als Vorlage gewählt werden; die fünf Werte bleiben editierbar.
+- Spieler- und NPC-Angriffe mit Ziel speichern Angriffsmetadaten an der Chatnachricht. Rechtsklick bietet Parade oder Verzicht auf Parade mit anschließendem Schadenswurf.
+- Kritische Treffer und kritische Fehlschläge werden im Chat hervorgehoben; kritischer Schaden wird über das Chat-Kontextmenü mit Verdopplung ausgewürfelt.
+- Trauernden-Angriffe wurden in einen Chat-Workflow umgestellt: erster Angriff, Paradeentscheidung per Rechtsklick, danach der nicht parierbare Folgeangriff und gegebenenfalls Handgemenge.
+- Handgemenge-Chatkarten bieten Freikämpfen, Mitspieler befreien und Bissangriff.
+- SL-Probenwerkzeug entfernt die eigene Checkbox für verdeckte Würfe und verwendet die aktuelle Foundry-Nachrichtensichtbarkeit.
+- Benutzerdefinierte T.E.A.R.S.-Chatnachrichten übernehmen den aktuell in Foundry gewählten Nachrichtenmodus.
+- JavaScript-Syntax, JSON-Struktur, referenzierte Distanzfelder und ZIP-Integrität geprüft; ein Live-Test in Foundry bleibt erforderlich.
