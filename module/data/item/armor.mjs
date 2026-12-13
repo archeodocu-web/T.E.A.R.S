@@ -7,6 +7,12 @@ export default class HowToBeAHeroArmor extends HowToBeAHeroPhysical {
     const schema = super.defineSchema();
     
     schema.armorType = new fields.StringField({ blank: true, label: "HOW_TO_BE_A_HERO.Item.ArmorType"});
+    schema.armorLocation = new fields.StringField({
+      required: true,
+      initial: "torso",
+      choices: ["hands", "arms", "feet", "legs", "head", "torso", "hips"],
+      label: "TEARS.Armor.CoveredBodyPart"
+    });
     schema.armor = new fields.NumberField({...requiredInteger, initial: 0, min: 0, label: "HOW_TO_BE_A_HERO.Item.Armor"});
     schema.material = new fields.StringField({ blank: true, label: "HOW_TO_BE_A_HERO.Item.Material"});
     schema.equipped = new fields.BooleanField({required: true, label: "HOW_TO_BE_A_HERO.Equipped"});

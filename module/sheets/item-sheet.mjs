@@ -77,10 +77,28 @@ export class HowToBeAHeroItemSheet extends HandlebarsApplicationMixin(foundry.ap
 
       // Add armor type options
       context.armorTypes = {
-        "light": "Light",
-        "medium": "Medium", 
-        "heavy": "Heavy",
-        "shield": "Shield"
+        "light": "Leichte Rüstung",
+        "medium": "Mittlere Rüstung",
+        "heavy": "Schwere Rüstung",
+        "shield": "Schild",
+        "gloves": "Handschuhe",
+        "boots": "Stiefel",
+        "armguards": "Armschutz",
+        "hipguards": "Hüftschutz",
+        "legguards": "Beinschutz",
+        "helmet": "Helm",
+        "vest": "Weste / Brustschutz",
+        "clothing": "Allgemeine Kleidung",
+        "cloak": "Umhang"
+      };
+      context.armorLocations = {
+        "hands": "Hände / Handschuhe",
+        "arms": "Arme",
+        "feet": "Füße / Stiefel",
+        "legs": "Beine",
+        "head": "Kopf",
+        "torso": "Torso",
+        "hips": "Hüfte"
       };
       
       // Prepares active effects but is not used for items at the moment!!!
@@ -185,6 +203,173 @@ export class HowToBeAHeroItemSheet extends HandlebarsApplicationMixin(foundry.ap
           ui.notifications.error("Die Waffentalent-Zuordnung konnte nicht gespeichert werden.");
         }
       });
+    }
+
+    // T.E.A.R.S. ranged weapons receive an editable starter ladder. The rulebook
+    // gives the distance classes and a sample 5/4/3/2/1 ladder, but does not
+    // prescribe weapon-specific bow/crossbow profiles.
+    const armorTypeSelect = this.element.querySelector('select[name="system.armorType"]');
+    const armorLocationSelect = this.element.querySelector('select[name="system.armorLocation"]');
+    const armorTypeLocations = { gloves: "hands", boots: "feet", armguards: "arms", hipguards: "hips", legguards: "legs", helmet: "head", vest: "torso", clothing: "torso", cloak: "torso" };
+    if (armorTypeSelect && armorLocationSelect && !armorTypeSelect.dataset.tearsArmorBound) {
+      armorTypeSelect.dataset.tearsArmorBound = "true";
+      armorTypeSelect.addEventListener("change", async () => {
+        const inferredLocation = armorTypeLocations[armorTypeSelect.value];
+        if (!inferredLocation) return;
+        armorLocationSelect.value = inferredLocation;
+        try { await this.document.update({ "system.armorLocation": inferredLocation }); }
+        catch (error) { console.error("T.E.A.R.S. | Armor location could not be saved", error); }
+      });
+    }
+
+    const attackModeSelect = this.element.querySelector('select[name="system.attackMode"]');
+    const weaponCategorySelect = this.element.querySelector('select[name="system.weaponCategory"]');
+    const bayonetConfig = this.element.querySelector(".tears-bayonet-config");
+    const isFirearmCategory = value => String(value || "").startsWith("firearm-");
+    const syncBayonetVisibility = () => {
+      if (bayonetConfig) bayonetConfig.hidden = !isFirearmCategory(weaponCategorySelect?.value);
+    };
+    if (weaponCategorySelect && !weaponCategorySelect.dataset.tearsBound) {
+      weaponCategorySelect.dataset.tearsBound = "true";
+      const categoryMap = {
+        "firearm-pistol": { mode: "ranged", talent: "Schusswaffen Pistolen" },
+        "firearm-rifle": { mode: "ranged", talent: "Schusswaffen Gewehre" },
+        "firearm-shotgun": { mode: "ranged", talent: "Schusswaffen Gewehre" },
+        "bow": { mode: "ranged", talent: "Bögen" },
+        "crossbow": { mode: "ranged", talent: "Bögen" },
+        "thrown": { mode: "ranged", talent: "Wurfwaffen" },
+        "melee-blunt": { mode: "melee", talent: "Nahkampfwaffen stumpf" },
+        "melee-edged": { mode: "melee", talent: "Klingenwaffen" },
+        "melee-pointed": { mode: "melee", talent: "Nahkampfwaffen spitz" }
+      };
+      // Migrate legacy items whose only category clue is their linked weapon talent.
+      if ((this.document.system?.weaponCategory || "other") === "other") {
+        const legacyTalent = normalizeTearsWeaponTalentName(this.document.system?.weaponType);
+        const inferred = /Schusswaffen Pistolen/i.test(legacyTalent) ? "firearm-pistol"
+          : /Schusswaffen Gewehre/i.test(legacyTalent) ? "firearm-rifle"
+          : /^Bögen$/i.test(legacyTalent) ? "bow"
+          : /^Wurfwaffen$/i.test(legacyTalent) ? "thrown"
+          : /Nahkampfwaffen stumpf/i.test(legacyTalent) ? "melee-blunt"
+          : /Klingenwaffen/i.test(legacyTalent) ? "melee-edged"
+          : /Nahkampfwaffen spitz/i.test(legacyTalent) ? "melee-pointed" : "other";
+        if (inferred !== "other") {
+          weaponCategorySelect.value = inferred;
+          const mapped = categoryMap[inferred];
+          if (attackModeSelect) attackModeSelect.value = mapped.mode;
+          this.document.update({ "system.weaponCategory": inferred, "system.attackMode": mapped.mode }).catch(error => console.warn("T.E.A.R.S. | Legacy weapon category migration failed", error));
+        }
+      }
+      weaponCategorySelect.addEventListener("change", async () => {
+        const mapped = categoryMap[weaponCategorySelect.value];
+        syncBayonetVisibility();
+        if (!mapped) {
+          const bayonetInput = this.element.querySelector('input[name="system.bayonetMounted"]');
+          if (bayonetInput?.checked) {
+            bayonetInput.checked = false;
+            await this.document.update({ "system.bayonetMounted": false });
+          }
+          return;
+        }
+        try {
+          if (!isFirearmCategory(weaponCategorySelect.value)) {
+            const bayonetInput = this.element.querySelector('input[name="system.bayonetMounted"]');
+            if (bayonetInput?.checked) {
+              bayonetInput.checked = false;
+              await this.document.update({ "system.bayonetMounted": false });
+            }
+          }
+          if (attackModeSelect) attackModeSelect.value = mapped.mode;
+          const talentSelect = this.element.querySelector('select[name="system.weaponType"]');
+          if (talentSelect) talentSelect.value = mapped.talent;
+          await this.document.update({ "system.weaponCategory": weaponCategorySelect.value, "system.attackMode": mapped.mode, "system.weaponType": mapped.talent });
+          ui.notifications.info(`Waffenkategorie gesetzt: ${weaponCategorySelect.selectedOptions[0]?.textContent || weaponCategorySelect.value}.`);
+        } catch (error) {
+          console.error("T.E.A.R.S. | Waffenkategorie konnte nicht gespeichert werden", error);
+          ui.notifications.error("Waffenkategorie konnte nicht gespeichert werden.");
+        }
+      });
+    }
+    syncBayonetVisibility();
+    const bayonetToggle = this.element.querySelector('input[name="system.bayonetMounted"]');
+    if (bayonetToggle && !bayonetToggle.dataset.tearsBound) {
+      bayonetToggle.dataset.tearsBound = "true";
+      bayonetToggle.addEventListener("change", async () => {
+        if (bayonetToggle.checked && !isFirearmCategory(weaponCategorySelect?.value) && !/^Schusswaffen\b/i.test(String(this.document.system?.weaponType || ""))) {
+          bayonetToggle.checked = false;
+          await this.document.update({ "system.bayonetMounted": false });
+          ui.notifications.warn("Ein Bajonett kann hier nur an einer als Schusswaffe kategorisierten Waffe angebracht werden.");
+          return;
+        }
+      });
+    }
+    const applyDistanceLadder = async values => {
+      const update = {};
+      ["5m", "10m", "25m", "50m", "100m"].forEach((distance, index) => {
+        update[`system.distance${distance}`] = Number(values[index]) || 0;
+        const input = this.element.querySelector(`input[name="system.distance${distance}"]`);
+        if (input) input.value = String(update[`system.distance${distance}`]);
+      });
+      await this.document.update(update);
+    };
+    const getWeaponTalentBudget = () => {
+      const actor = this.document.actor;
+      const talentName = normalizeTearsWeaponTalentName(this.document.system?.weaponType);
+      const talent = actor?.items?.find(item => item.type === "ability" && normalizeTearsWeaponTalentName(item.name) === talentName);
+      if (!talent) return 0;
+      const total = Math.max(Number(talent.system?.value) || 0, Number(talent.system?.professionBonus) || 0)
+        + (Number(talent.system?.professionVariableBonus) || 0) + (Number(talent.system?.hobbyBonus) || 0);
+      return Math.max(0, total - (Number(this.document.system?.parryValue) || 0));
+    };
+    const makeAutomaticLadder = budget => {
+      const weights = [5, 4, 3, 2, 1];
+      const values = weights.map(weight => Math.floor(Math.max(0, budget) * weight / 15));
+      let remainder = Math.max(0, Math.floor(budget)) - values.reduce((sum, value) => sum + value, 0);
+      for (let index = 0; remainder > 0 && index < values.length; index++, remainder--) values[index] += 1;
+      return values;
+    };
+    const distancePreset = this.element.querySelector("select[data-tears-distance-preset]");
+    if (distancePreset && !distancePreset.dataset.tearsBound) {
+      distancePreset.dataset.tearsBound = "true";
+      distancePreset.addEventListener("change", async () => {
+        if (distancePreset.value === "standard") await applyDistanceLadder([5, 4, 3, 2, 1]);
+        else if (distancePreset.value === "auto") {
+          const budget = getWeaponTalentBudget();
+          if (budget <= 0) { ui.notifications.warn("Bitte zuerst ein Waffentalent zuordnen und Talentpunkte vergeben."); return; }
+          await applyDistanceLadder(makeAutomaticLadder(budget));
+        }
+      });
+    }
+    if (attackModeSelect && !attackModeSelect.dataset.tearsBound) {
+      attackModeSelect.dataset.tearsBound = "true";
+      attackModeSelect.addEventListener("change", async () => {
+        if (attackModeSelect.value !== "ranged") return;
+        const keys = ["5m", "10m", "25m", "50m", "100m"];
+        const existing = keys.map(key => Number(this.document.system?.[`distance${key}`]) || 0);
+        if (existing.every(value => value === 0)) {
+          const budget = getWeaponTalentBudget();
+          if (budget > 0) {
+            await applyDistanceLadder(makeAutomaticLadder(budget));
+            if (distancePreset) distancePreset.value = "auto";
+          } else if (distancePreset) {
+            distancePreset.value = "auto";
+            ui.notifications.info("Wähle zuerst ein Waffentalent. Danach werden die Distanzklassen automatisch verteilt.");
+          }
+        }
+      });
+    }
+    // Also repair an older ranged weapon the first time its sheet is opened,
+    // but never overwrite an existing custom distance allocation.
+    if (attackModeSelect?.value === "ranged") {
+      const existing = ["5m", "10m", "25m", "50m", "100m"].map(key => Number(this.document.system?.[`distance${key}`]) || 0);
+      const budget = getWeaponTalentBudget();
+      if (existing.every(value => value === 0) && budget > 0) {
+        applyDistanceLadder(makeAutomaticLadder(budget)).then(() => {
+          if (distancePreset) distancePreset.value = "auto";
+        }).catch(error => {
+          console.error("T.E.A.R.S. | Automatische Distanzklassen konnten nicht gespeichert werden.", error);
+          ui.notifications.error("Distanzklassen konnten nicht automatisch vorbelegt werden.");
+        });
+      }
     }
 
     // Show or hide the configured magic-effect fields when the effect type changes.
@@ -486,7 +671,29 @@ export class HowToBeAHeroItemSheet extends HandlebarsApplicationMixin(foundry.ap
   /** Persist the inventory SVG and keep the two sheet previews in sync. */
   async _saveItemIcon(iconPath) {
     try {
-      await this.document.update({ "system.icon": iconPath });
+      const updates = { "system.icon": iconPath };
+      if (this.document.type === "armor" && iconPath) {
+        const filename = String(iconPath).split("/").pop().toLowerCase();
+        const iconArmorDefaults = {
+          "gloves.svg": { armorType: "gloves", armorLocation: "hands" },
+          "armguards.svg": { armorType: "armguards", armorLocation: "arms" },
+          "hipguards.svg": { armorType: "hipguards", armorLocation: "hips" },
+          "boots.svg": { armorType: "boots", armorLocation: "feet" },
+          "legguards.svg": { armorType: "legguards", armorLocation: "legs" },
+          "helmet.svg": { armorType: "helmet", armorLocation: "head" },
+          "armor-vest.svg": { armorType: "vest", armorLocation: "torso" },
+          "shirt.svg": { armorType: "clothing", armorLocation: "torso" },
+          "cloak.svg": { armorType: "cloak", armorLocation: "torso" },
+          "hipguards.svg": { armorType: "hipguards", armorLocation: "hips" }
+        };
+        const defaults = iconArmorDefaults[filename];
+        if (defaults) Object.assign(updates, { "system.armorType": defaults.armorType, "system.armorLocation": defaults.armorLocation });
+      }
+      await this.document.update(updates);
+      const armorTypeSelect = this.element.querySelector('select[name="system.armorType"]');
+      const armorLocationSelect = this.element.querySelector('select[name="system.armorLocation"]');
+      if (armorTypeSelect && this.document.system?.armorType) armorTypeSelect.value = this.document.system.armorType;
+      if (armorLocationSelect && this.document.system?.armorLocation) armorLocationSelect.value = this.document.system.armorLocation;
       const previewPath = iconPath || this.document.img;
       this.element.querySelectorAll("[data-item-icon-preview]").forEach(image => {
         image.src = previewPath;

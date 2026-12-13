@@ -1,5 +1,7 @@
 import { SYSTEM_ID, TEARS_DEFAULT_TALENTS, inferTearsWeaponTalentName, normalizeTearsWeaponTalentName } from "../helpers/config.mjs";
 import { d10Roll } from "../dice/dice.mjs";
+import { applyTearsChatMode } from "../helpers/chat-message-visibility.mjs";
+import { registerTearsParryAttempt } from "../helpers/parry-tracker.mjs";
 
 
 export class HowToBeAHeroActor extends Actor {
@@ -49,7 +51,11 @@ export class HowToBeAHeroActor extends Actor {
         talent.tearsProfessionVariableBonus = Math.max(0, Number(system.professionVariableBonus) || 0);
         // Fixed profession base is a floor at 5. The five flexible profession
         // points and hobby bonuses are additive to the final effective value.
-        talent.tearsEffectiveValue = Math.max(Math.max(0, Number(system.value) || 0), talent.tearsProfessionBonus)
+        const assignedTalentValue = Number(system.value) || 0;
+        const effectiveTalentBase = talent.tearsProfessionBonus > 0
+          ? Math.max(assignedTalentValue, talent.tearsProfessionBonus)
+          : assignedTalentValue;
+        talent.tearsEffectiveValue = effectiveTalentBase
           + talent.tearsProfessionVariableBonus + talent.tearsHobbyBonus;
         const checkPenalty = this._getTearsCheckPenalty();
         talent.tearsAttributes = system.isWeaponTalent ? [] : [system.attribute1, system.attribute2, system.attribute3]
@@ -141,8 +147,10 @@ export class HowToBeAHeroActor extends Actor {
     const gg = Number(attrs.mentalHealth?.value) || 0;
 
     const lifePenalty = le < 20 ? 5 : (leMax > 0 && le < leMax / 2 ? 2 : 0);
-    const mentalPenalty = gg < 20 ? 3 : (gg < 30 ? 2 : (gg < 40 ? 1 : 0));
-    return { lifePenalty, mentalPenalty, total: lifePenalty + mentalPenalty, panic: gg < 10 };
+    const mentalPenalty = gg < 20 ? 3 : (gg < 40 ? 1 : 0);
+    const confusionExtra = gg < 30 ? 2 : 0;
+    const grapplePenalty = this.getFlag?.("tears", "grappledBy") ? 5 : 0;
+    return { lifePenalty, mentalPenalty, confusionExtra, grapplePenalty, total: lifePenalty + mentalPenalty + grapplePenalty, panic: gg < 10 };
   }
 
   async ensureTearsTalentItems() {
@@ -358,7 +366,7 @@ export class HowToBeAHeroActor extends Actor {
    * talent's three attributes. The Talentwert is one shared pool of points
    * available to offset the sum of all exceeded attributes.
    */
-  async rollTalent(talent, { modifier = 0, blind = false } = {}) {
+  async rollTalent(talent, { modifier = 0, retryUsed = false } = {}) {
     if (!talent || talent.type !== "ability") return null;
     if (!this.isOwner && !game.user.isGM) return null;
 
@@ -397,14 +405,17 @@ export class HowToBeAHeroActor extends Actor {
       });
     }
 
-    const totalDeficit = rolls.reduce((sum, result) => sum + result.deficit, 0);
+    const totalDeficit = rolls.reduce((sum, result) => sum + result.deficit, 0) + (penalties.confusionExtra || 0);
     const allocatedTalentPoints = Number(talent.system.value) || 0;
     const hobbyBonus = Number(talent.system.hobbyBonus) || 0;
     const professionBase = Number(talent.system.professionBonus) || 0;
     const professionVariableBonus = Number(talent.system.professionVariableBonus) || 0;
-    const talentPoints = Math.max(allocatedTalentPoints, professionBase) + professionVariableBonus + hobbyBonus;
+    const talentBase = professionBase > 0
+      ? Math.max(allocatedTalentPoints, professionBase)
+      : allocatedTalentPoints;
+    const talentPoints = talentBase + professionVariableBonus + hobbyBonus;
     const oneTimeModifier = Number.isFinite(Number(modifier)) ? Number(modifier) : 0;
-    const effectivePoints = Math.max(0, talentPoints + oneTimeModifier);
+    const effectivePoints = talentPoints + oneTimeModifier;
     const success = totalDeficit <= effectivePoints;
     const escapedActor = Handlebars.escapeExpression(this.name);
     const escapedTalent = Handlebars.escapeExpression(talent.name);
@@ -448,18 +459,36 @@ export class HowToBeAHeroActor extends Actor {
       content,
       rolls: rolls.map(entry => entry.roll)
     };
-    if (blind && game.user.isGM) {
-      messageData.whisper = ChatMessage.getWhisperRecipients("GM").map(user => user.id);
-      messageData.blind = true;
-    }
-    const message = await ChatMessage.create(messageData);
+    const message = await ChatMessage.create(applyTearsChatMode(messageData));
     const result = { success, totalDeficit, talentPoints, effectivePoints, penalties, rolls, message };
     Hooks.callAll("TearsTalentRolled", this, talent, result);
+
+    // Rulebook-specific second attempts: only the matching negative specificum grants one retry.
+    if (!success && !retryUsed) {
+      const specifica = [this.system?.details?.negativeSpecificum, this.system?.details?.hobbyNegativeSpecificum]
+        .map(value => String(value ?? "").trim().toLocaleLowerCase("de")).filter(Boolean);
+      const group = String(talent.system?.talentGroup ?? "");
+      const talentName = String(talent.name ?? "").toLocaleLowerCase("de");
+      const eligible = (specifica.includes("harte nuss") && group === "mental")
+        || (specifica.includes("noch mal auf anfang") && group === "motor" && /mechanik|basteln|repar|schloss|bogenbau|waffenbau/.test(talentName))
+        || (specifica.includes("respektsperson") && group === "social");
+      if (eligible) {
+        new Dialog({
+          title: "Spezifikum – zweiter Versuch",
+          content: `<p>Die Probe ist misslungen. Durch <strong>${Handlebars.escapeExpression(specifica.filter(name => ["harte nuss","noch mal auf anfang","respektsperson"].includes(name)).join(" / "))}</strong> ist ein zweiter Anlauf möglich. Soll er genutzt werden?</p>`,
+          buttons: {
+            retry: { label: "Zweiten Versuch würfeln", callback: () => this.rollTalent(talent, { modifier, retryUsed: true }) },
+            cancel: { label: "Kein zweiter Versuch" }
+          },
+          default: "retry"
+        }).render(true);
+      }
+    }
     return result;
   }
 
   /** Single-attribute checks use one W20; 1 is always critical success and 20 critical failure. */
-  async rollAttribute(attributeKey) {
+  async rollAttribute(attributeKey, { modifier = 0 } = {}) {
     if (!this.isOwner && !game.user.isGM) return null;
     if (!CONFIG.TEARS.attributes[attributeKey]) return null;
 
@@ -469,7 +498,8 @@ export class HowToBeAHeroActor extends Actor {
       return null;
     }
 
-    const target = Math.max(0, (Number(this.system.attributes[attributeKey]) || 0) - penalties.total);
+    const oneTimeModifier = Number.isFinite(Number(modifier)) ? Number(modifier) : 0;
+    const target = Math.max(0, (Number(this.system.attributes[attributeKey]) || 0) - penalties.total - (penalties.confusionExtra || 0) + oneTimeModifier);
     const die = new Roll("1d20");
     await die.evaluate();
     const result = Number(die.total);
@@ -480,14 +510,16 @@ export class HowToBeAHeroActor extends Actor {
       : result === 20 ? game.i18n.localize("TEARS.CriticalFailure")
       : success ? game.i18n.localize("TEARS.ProbeSuccess") : game.i18n.localize("TEARS.ProbeFailure");
     const penaltyLine = penalties.total ? `<p>${game.i18n.localize("TEARS.ResourcePenalties")}: −${penalties.total}</p>` : "";
-    const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${Handlebars.escapeExpression(attrLabel)}</strong></header><div class="tears-roll-single"><span>${result}</span><small>W20 gegen ${target}</small></div>${penaltyLine}<div class="tears-roll-outcome ${success ? "is-success" : "is-failure"}">${outcome}</div></section>`;
-    const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${game.i18n.localize("TEARS.AttributeCheck")}: ${attrLabel}`, content, rolls: [die] });
+    const modifierLine = oneTimeModifier ? `<p>Einmaliger Modifikator: ${oneTimeModifier > 0 ? "+" : ""}${oneTimeModifier}</p>` : "";
+    const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${Handlebars.escapeExpression(attrLabel)}</strong></header><div class="tears-roll-single"><span>${result}</span><small>W20 gegen ${target}</small></div>${penaltyLine}${modifierLine}<div class="tears-roll-outcome ${success ? "is-success" : "is-failure"}">${outcome}</div></section>`;
+    const messageData = { speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${game.i18n.localize("TEARS.AttributeCheck")}: ${attrLabel}`, content, rolls: [die] };
+    const message = await ChatMessage.create(applyTearsChatMode(messageData));
     return { success, critical, result, target, penalties, message };
   }
 
 
   /** Resolve a T.E.A.R.S. attack or parry check with the selected weapon. */
-  async rollWeaponCheck(weapon, action = "attack") {
+  async rollWeaponCheck(weapon, action = "attack", options = {}) {
     if (!weapon || weapon.type !== "weapon") return null;
     if (!this.isOwner && !game.user.isGM) return null;
     if (!["attack", "parry"].includes(action)) return null;
@@ -503,13 +535,67 @@ export class HowToBeAHeroActor extends Actor {
     }
 
     const isParry = action === "parry";
-    const attackMode = weapon.system?.attackMode === "ranged" ? "ranged" : "melee";
+    const storedAttackMode = weapon.system?.attackMode === "ranged" ? "ranged" : "melee";
+    const firearm = String(weapon.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(weapon.system?.weaponType || ""));
+    const bayonetUse = !isParry && storedAttackMode === "ranged" && Boolean(this.getFlag("tears", "grappledBy")) && firearm && Boolean(weapon.system?.bayonetMounted);
+    const attackMode = bayonetUse ? "melee" : storedAttackMode;
+    const selectedDefenderToken = Array.from(game.user.targets ?? [])[0];
+    let selectedDefender = selectedDefenderToken?.actor ?? null;
+    const grappledBy = this.getFlag("tears", "grappledBy");
+    if (grappledBy && attackMode === "melee") {
+      try { selectedDefender = await fromUuid(grappledBy); }
+      catch (error) { console.warn("T.E.A.R.S. | Could not resolve grapple opponent for melee attack.", error); }
+    }
+    if (storedAttackMode === "ranged" && this.getFlag("tears", "grappledBy") && !bayonetUse) {
+      ui.notifications.warn("Im Handgemenge sind reine Schusswaffen nicht verwendbar. Eine vorab mit Bajonett umgerüstete Schusswaffe kann als Nahkampfwaffe eingesetzt werden (T.E.A.R.S. S. 43).");
+      return null;
+    }
+    const distanceKeys = ["5m", "10m", "25m", "50m", "100m"];
+    const distanceValues = Object.fromEntries(distanceKeys.map(key => [key, Number(weapon.system?.[`distance${key}`]) || 0]));
+    const hasDistanceLadder = attackMode === "ranged" && distanceKeys.some(key => distanceValues[key] > 0);
+    if (!isParry && hasDistanceLadder && !options.distance) {
+      const opts = distanceKeys.map(key => `<option value="${key}">${key.replace("m", " m")} – ${distanceValues[key]} TP</option>`).join("");
+      new Dialog({ title: `Distanzklasse · ${weapon.name}`, content: `<form><label>Entfernungsklasse auswählen</label><select name="distance">${opts}</select><p class="hint">Wenn Tokens ausgewählt sind, prüft das System, ob die gewählte Klasse die gemessene Entfernung abdeckt.</p></form>`, buttons: { roll: { label: "Angriff würfeln", callback: html => { const f=html[0]?.querySelector("form")??html.querySelector?.("form"); this.rollWeaponCheck(weapon, action, { ...options, distance: f?.elements.distance.value }); } }, cancel: { label: "Abbrechen" } } }, { width: 400 }).render(true);
+      return null;
+    }
+    if (!isParry && hasDistanceLadder && options.distance) {
+      const targetToken = Array.from(game.user.targets ?? []).find(token => token?.actor);
+      const sourceToken = this.getActiveTokens?.().find(token => !targetToken || token.scene?.id === targetToken.scene?.id);
+      if (targetToken && sourceToken && canvas?.grid?.measurePath) {
+        try {
+          const measured = canvas.grid.measurePath([sourceToken.center, targetToken.center]);
+          let distance = Number(measured?.distance);
+          const units = String(canvas.scene?.grid?.units || "").toLowerCase();
+          if (units === "ft" || units === "feet" || units === "foot") distance /= 3.28084;
+          else if (units && !["m", "meter", "meters", "metre", "metres"].includes(units)) distance = NaN;
+          const selectedMeters = Number(String(options.distance).replace("m", ""));
+          if (Number.isFinite(distance) && distance > selectedMeters + 0.001) {
+            const minimum = [5,10,25,50,100].find(value => value >= distance);
+            ui.notifications.warn(minimum ? `Das Ziel ist ${distance.toFixed(1)} m entfernt. Mindestens die Distanzklasse ${minimum} m ist erforderlich.` : `Das Ziel ist ${distance.toFixed(1)} m entfernt und liegt außerhalb der höchsten Distanzklasse (100 m).`);
+            return null;
+          }
+        } catch (error) {
+          console.warn("T.E.A.R.S. | Token distance could not be measured; using the selected range class.", error);
+        }
+      }
+    }
+    const bayonetTalentNameForRoll = String(weapon.system?.bayonetTalent || "Nahkampfwaffen spitz").toLocaleLowerCase("de");
+    const bayonetTalentForRoll = bayonetUse
+      ? (talentItems.find(item => item.type === "ability" && normalizeTearsWeaponTalentName(item.name).toLocaleLowerCase("de") === bayonetTalentNameForRoll)
+        ?? Array.from(this.items).find(item => item.type === "ability" && normalizeTearsWeaponTalentName(item.name).toLocaleLowerCase("de") === bayonetTalentNameForRoll))
+      : null;
+    const bayonetTalentTotalForRoll = Math.max(Number(bayonetTalentForRoll?.system?.value) || 0, Number(bayonetTalentForRoll?.system?.professionBonus) || 0)
+      + (Number(bayonetTalentForRoll?.system?.professionVariableBonus) || 0) + (Number(bayonetTalentForRoll?.system?.hobbyBonus) || 0);
+    const bayonetAllocationForRoll = Number(weapon.system?.bayonetAttackValue) || bayonetTalentTotalForRoll;
     const base = isParry ? Number(this.combatData?.pa) || 0
       : attackMode === "ranged" ? Number(this.combatData?.atd) || 0 : Number(this.combatData?.atn) || 0;
-    const allocation = isParry ? Number(weapon.system?.parryValue) || 0 : Number(weapon.system?.attackValue) || 0;
+    const allocation = isParry ? Number(weapon.system?.parryValue) || 0
+      : bayonetUse ? bayonetAllocationForRoll
+      : hasDistanceLadder ? distanceValues[options.distance] : Number(weapon.system?.attackValue) || 0;
     const combatSettings = this.system?.attributes?.combat ?? {};
     const stanceModifier = isParry ? Number(combatSettings.parryModifier) || 0 : Number(combatSettings.attackModifier) || 0;
-    const target = Math.max(0, base + allocation + stanceModifier - penalties.total);
+    const oneTimeModifier = Number.isFinite(Number(options.modifier)) ? Number(options.modifier) : 0;
+    const target = Math.max(0, base + allocation + stanceModifier - penalties.total - (penalties.confusionExtra || 0) + oneTimeModifier);
 
     // A weapon category can be linked to the corresponding combat talent by
     // using its exact talent name in the weapon category field. This prevents
@@ -520,11 +606,13 @@ export class HowToBeAHeroActor extends Actor {
       weapon.system?.weaponCategory,
       weapon.system?.category
     ].map(value => String(value ?? "").trim()).filter(Boolean);
-    let canonicalWeaponType = legacyCandidates.map(inferTearsWeaponTalentName).find(Boolean) ?? "";
+    let canonicalWeaponType = bayonetUse
+      ? String(weapon.system?.bayonetTalent || "Nahkampfwaffen spitz")
+      : (legacyCandidates.map(inferTearsWeaponTalentName).find(Boolean) ?? "");
 
     // For older records that used only the item name, infer a category only
     // from unambiguous weapon words. Do not guess for generic names.
-    if (!canonicalWeaponType) canonicalWeaponType = inferTearsWeaponTalentName(weapon.name);
+    if (!canonicalWeaponType && !bayonetUse) canonicalWeaponType = inferTearsWeaponTalentName(weapon.name);
 
     if (!canonicalWeaponType) {
       ui.notifications.warn("Diese Waffe braucht eine T.E.A.R.S.-Waffentalent-Zuordnung. Bitte wähle sie im geöffneten Waffenbogen aus.");
@@ -537,7 +625,7 @@ export class HowToBeAHeroActor extends Actor {
       return null;
     }
 
-    if (weapon.system?.weaponType !== canonicalWeaponType) {
+    if (!bayonetUse && weapon.system?.weaponType !== canonicalWeaponType) {
       await weapon.update({ "system.weaponType": canonicalWeaponType });
     }
     const weaponTalentName = canonicalWeaponType.toLocaleLowerCase("de");
@@ -548,52 +636,95 @@ export class HowToBeAHeroActor extends Actor {
     const talentValue = Math.max(Number(linkedTalent?.system?.value) || 0, Number(linkedTalent?.system?.professionBonus) || 0)
       + (Number(linkedTalent?.system?.professionVariableBonus) || 0)
       + (Number(linkedTalent?.system?.hobbyBonus) || 0);
-    const allocatedPoints = (Number(weapon.system?.attackValue) || 0) + (Number(weapon.system?.parryValue) || 0);
+    const distanceTotal = hasDistanceLadder ? Object.values(distanceValues).reduce((sum,value)=>sum+value,0) : 0;
+    const distanceLadderValid = !hasDistanceLadder || (distanceValues["5m"] >= distanceValues["10m"] && distanceValues["10m"] >= distanceValues["25m"] && distanceValues["25m"] >= distanceValues["50m"] && distanceValues["50m"] >= distanceValues["100m"]);
+    const allocatedPoints = bayonetUse ? bayonetAllocationForRoll
+      : hasDistanceLadder ? distanceTotal + (Number(weapon.system?.parryValue) || 0)
+      : (Number(weapon.system?.attackValue) || 0) + (Number(weapon.system?.parryValue) || 0);
+    if (!distanceLadderValid) { ui.notifications.warn("Die Distanzklassen müssen eine absteigende oder gleichbleibende Treppe bilden (5 m ≥ 10 m ≥ 25 m ≥ 50 m ≥ 100 m)."); return null; }
     if (!linkedTalent || !isWeaponTalent) {
       ui.notifications.warn(game.i18n.localize("TEARS.Combat.WeaponTalentRequired"));
       return null;
     }
-    if (allocatedPoints > talentValue) {
-      ui.notifications.warn(game.i18n.format("TEARS.Combat.AllocationExceedsTalent", {
-        allocated: allocatedPoints,
-        talent: talentValue,
-        name: linkedTalent.name
-      }));
+    if (allocatedPoints !== talentValue) {
+      ui.notifications.warn(`Die Talentpunkte müssen vollständig auf Angriff/Parade${hasDistanceLadder ? " bzw. die Distanzklassen" : ""} verteilt sein. Zugeordnet: ${allocatedPoints}; Talentwert: ${talentValue} (${linkedTalent.name}).`);
       return null;
     }
+    let bayonetDamageFormula = null;
+    if (bayonetUse) {
+      const bayonetTalentName = String(weapon.system?.bayonetTalent || "Nahkampfwaffen spitz").toLocaleLowerCase("de");
+      const bayonetTalent = talentItems.find(item => item.type === "ability" && normalizeTearsWeaponTalentName(item.name).toLocaleLowerCase("de") === bayonetTalentName)
+        ?? Array.from(this.items).find(item => item.type === "ability" && normalizeTearsWeaponTalentName(item.name).toLocaleLowerCase("de") === bayonetTalentName);
+      const bayonetTalentValue = Math.max(Number(bayonetTalent?.system?.value) || 0, Number(bayonetTalent?.system?.professionBonus) || 0)
+        + (Number(bayonetTalent?.system?.professionVariableBonus) || 0) + (Number(bayonetTalent?.system?.hobbyBonus) || 0);
+      if (!bayonetTalent || !bayonetTalentValue || allocation > bayonetTalentValue) {
+        ui.notifications.warn(`Für den Bajonettstoß muss das Talent „${weapon.system?.bayonetTalent || "Nahkampfwaffen spitz"}“ vorhanden sein und die Bajonett-TP dürfen den Talentwert nicht überschreiten.`);
+        return null;
+      }
+      bayonetDamageFormula = String(weapon.system?.bayonetFormula || weapon.system?.formula || "1d6").trim();
+    }
 
+    let parryReservation = null;
+    if (isParry) {
+      parryReservation = await registerTearsParryAttempt(this);
+      if (!parryReservation.allowed) {
+        ui.notifications.warn(`Das Parade-Kontingent ist für diese Kampfrunde bereits ausgeschöpft (${parryReservation.used}/${parryReservation.limit || "∞"}).`);
+        ui.combat?.render?.();
+        return null;
+      }
+    }
     const die = new Roll("1d20");
     await die.evaluate();
     const result = Number(die.total);
     const criticalSuccess = result === 1;
     const criticalFailure = result === 20;
     const success = criticalSuccess || (!criticalFailure && result <= target);
+    const defenderParryRoll = null;
+    const defenderParried = false;
     const outcome = criticalSuccess ? game.i18n.localize("TEARS.CriticalSuccess")
       : criticalFailure ? game.i18n.localize("TEARS.CriticalFailure")
+      : defenderParried ? "ANGRIFF PARIERT"
       : success ? game.i18n.localize("TEARS.ProbeSuccess") : game.i18n.localize("TEARS.ProbeFailure");
-    const actionLabel = game.i18n.localize(isParry ? "TEARS.Combat.Parry" : "TEARS.Combat.Attack");
-    const valueLabel = isParry ? "PA" : (attackMode === "ranged" ? "ATD" : "ATN");
+    const actionLabel = bayonetUse ? "Bajonettstoß" : game.i18n.localize(isParry ? "TEARS.Combat.Parry" : "TEARS.Combat.Attack");
+    const valueLabel = isParry ? "PA" : bayonetUse ? "ATN (Bajonett)" : (attackMode === "ranged" ? "ATD" : "ATN");
     const penaltyLine = penalties.total
       ? `<p>${game.i18n.localize("TEARS.ResourcePenalties")}: −${penalties.total}</p>` : "";
     const criticalLine = criticalSuccess
-      ? `<p>${game.i18n.localize("TEARS.Combat.CriticalHitHint")}</p>` : "";
-    const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${Handlebars.escapeExpression(weapon.name)} · ${actionLabel}</strong></header><div class="tears-roll-single"><span>${result}</span><small>W20 gegen ${valueLabel} ${target} (Basis ${base} + Waffen-TP ${allocation} ${stanceModifier >= 0 ? "+" : "−"} ${Math.abs(stanceModifier)} − Mali ${penalties.total})</small></div>${penaltyLine}<div class="tears-roll-outcome ${success ? "is-success" : "is-failure"}">${outcome}</div>${criticalLine}</section>`;
-    const message = await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `${actionLabel}: ${weapon.name}`,
-      content,
-      rolls: [die]
-    });
-    const resultData = { success, criticalSuccess, criticalFailure, result, target, base, allocation, penalties, message };
+      ? `<p class="tears-critical-callout"><strong>KRITISCHER TREFFER</strong> · W20 zeigt eine 1. Wenn der Angriff nicht pariert wird, wird der ausgewürfelte Schaden verdoppelt.</p>`
+      : criticalFailure ? `<p class="tears-critical-callout is-failure"><strong>KRITISCHER MISSERFOLG</strong> · W20 zeigt eine 20.</p>` : "";
+    const parryUsageLine = isParry && parryReservation ? `<p>Paraden in dieser Kampfrunde: ${parryReservation.limit === 0 ? `${parryReservation.used} (unbegrenzt)` : `${parryReservation.used}/${parryReservation.limit}`}</p>` : "";
+    const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${Handlebars.escapeExpression(weapon.name)} · ${actionLabel}</strong></header><div class="tears-roll-single"><span>${result}</span><small>W20 gegen ${valueLabel} ${target} (Basis ${base} + Waffen-TP ${allocation}${options.distance ? ` auf ${options.distance}` : ""} ${stanceModifier >= 0 ? "+" : "−"} ${Math.abs(stanceModifier)} − Mali ${penalties.total}${oneTimeModifier ? ` + Einmalmodifikator ${oneTimeModifier}` : ""})</small></div>${penaltyLine}<div class="tears-roll-outcome ${success ? "is-success" : "is-failure"}">${outcome}</div>${criticalLine}${parryUsageLine}</section>`;
+    const combatAction = !isParry && success ? {
+      kind: "weaponAttack", sourceActorUuid: this.uuid, targetActorUuid: selectedDefender?.uuid ?? null,
+      weaponUuid: weapon.uuid, damageFormula: bayonetUse ? bayonetDamageFormula : (weapon.system?.formula || "1d6"), attackMode,
+      weaponMode: bayonetUse ? "bayonet" : "normal", criticalSuccess, success: true, attackResolved: true, parryResolved: false, damageRolled: false
+    } : null;
+    const messageData = { speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${actionLabel}: ${weapon.name}`, content, rolls: [die], ...(combatAction ? { flags: { tears: { combatAction } } } : {}) };
+    const message = await ChatMessage.create(applyTearsChatMode(messageData));
+    if (isParry) ui.combat?.render?.();
+    if (!isParry && success && this.getFlag("tears", "grappledBy") && attackMode === "melee") {
+      await this.unsetFlag("tears", "grappledBy");
+      await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: "Handgemenge beendet", content: `<strong>${Handlebars.escapeExpression(this.name)}</strong> hat sich durch einen erfolgreichen Nahkampfangriff aus dem Handgemenge befreit.` }));
+    }
+    const resultData = { success, criticalSuccess, criticalFailure, result, target, base, allocation, penalties, defenderParried, defenderParryRoll, message };
+    if (isParry && success && ["nahkampfwaffen spitz", "klingenwaffen"].includes(weaponTalentName)) {
+      const attackerToken = Array.from(game.user.targets ?? [])[0];
+      const attacker = attackerToken?.actor;
+      const attackerHasWeapon = attacker?.items?.some(item => item.type === "weapon" && item.system?.equipped);
+      if (attacker && !attackerHasWeapon) {
+        const retaliation = await new Roll(`(${String(weapon.system?.formula || "1d6").replace(/[wW]/g,"d")})/2`).evaluate();
+        await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: "Parade gegen waffenlosen Angriff", content: `<strong>Erfolgreiche Parade:</strong> Der waffenlose Angreifer erleidet halben Waffenschaden (${retaliation.total}).`, rolls: [retaliation] }));
+      }
+    }
     Hooks.callAll("TearsWeaponCheckRolled", this, weapon, action, resultData);
     return resultData;
   }
 
   /** Roll the damage formula recorded on a weapon; critical hits double it. */
-  async rollWeaponDamage(weapon, { critical = false } = {}) {
+  async rollWeaponDamage(weapon, { critical = false, formulaOverride = null, targetActorUuid = null } = {}) {
     if (!weapon || weapon.type !== "weapon") return null;
     if (!this.isOwner && !game.user.isGM) return null;
-    let formula = String(weapon.system?.formula || "1d6").trim();
+    let formula = String(formulaOverride || weapon.system?.formula || "1d6").trim();
     // Accept the book's German W6 notation as well as Foundry's d6 syntax.
     formula = formula.replace(/(\d+)\s*[wW]\s*(\d+)/g, "$1d$2");
     if (!/^[0-9dD+\-*/().\s]+$/.test(formula)) {
@@ -611,7 +742,19 @@ export class HowToBeAHeroActor extends Actor {
       return null;
     }
     const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${Handlebars.escapeExpression(weapon.name)} · ${game.i18n.localize("TEARS.Combat.Damage")}</strong></header><div class="tears-roll-outcome ${critical ? "is-success" : ""}">${game.i18n.localize("TEARS.Combat.DamageTotal")}: <strong>${Number(roll.total) || 0}</strong>${critical ? ` · ${game.i18n.localize("TEARS.Combat.CriticalDouble")}` : ""}</div></section>`;
-    const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${game.i18n.localize("TEARS.Combat.Damage")}: ${weapon.name}`, content, rolls: [roll] });
+    const damageTargetUuids = targetActorUuid ? [targetActorUuid] : Array.from(game.user.targets ?? []).map(token => token.actor?.uuid).filter(Boolean);
+    const message = await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${game.i18n.localize("TEARS.Combat.Damage")}: ${weapon.name}`, content, rolls: [roll], flags: { tears: { damage: { amount: Number(roll.total) || 0, targetActorUuids: damageTargetUuids } } } }));
+    // Stumpfe Waffen can knock an opponent down when KK >= 14 and rolled damage > 10.
+    const blunt = /nahkampfwaffen\s*stumpf/i.test(String(weapon.system?.weaponType ?? ""));
+    if (blunt && (Number(this.system?.attributes?.kk) || 0) >= 14 && Number(roll.total) > 10) {
+      const knockdownTargets = targetActorUuid ? [await fromUuid(targetActorUuid)].filter(Boolean) : Array.from(game.user.targets ?? []).map(token => token.actor).filter(Boolean);
+      for (const targetActor of knockdownTargets) {
+        await targetActor.setFlag("tears", "knockedDown", true);
+        const token = targetActor.getActiveTokens?.()[0];
+        try { if (token) await token.document.toggleEffect("prone", { active: true }); } catch (error) { console.warn("T.E.A.R.S. | Could not apply prone status icon", error); }
+      }
+      await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: "Umwerfender Treffer", content: "<strong>Umwerfend!</strong> KK mindestens 14 und stumpfer Waffenschaden über 10: Ziel wird zu Boden geworfen." }));
+    }
     return { roll, message, critical };
   }
 
@@ -664,7 +807,7 @@ export class HowToBeAHeroActor extends Actor {
     await combat.setInitiative(combatant.id, tearsInitiative);
 
     const content = `<section class="tears-roll-card"><header class="tears-roll-card__header"><span>${Handlebars.escapeExpression(this.name)}</span><strong>${game.i18n.localize("TEARS.Combat.Initiative")}</strong></header><div class="tears-roll-single"><span>${tearsInitiative}</span><small>${game.i18n.localize("TEARS.Combat.LowerInitiativeFirst")}</small></div><p>${selectedWeapon ? `${game.i18n.localize("TEARS.Combat.Weapon")}: ${Handlebars.escapeExpression(selectedWeapon.name)} (${weaponModifier >= 0 ? "+" : ""}${weaponModifier})` : game.i18n.localize("TEARS.Combat.BaseInitiativeOnly")}</p><p>${game.i18n.localize("TEARS.Combat.InitiativeTrackerNote")}</p></section>`;
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: game.i18n.localize("TEARS.Combat.Initiative"), content });
+    await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: game.i18n.localize("TEARS.Combat.Initiative"), content }));
     return combat;
   }
 }

@@ -778,7 +778,12 @@
       "BaseInitiativeOnly": "Without a selected weapon, only the base initiative value is used.",
       "PlaceTokenFirst": "Place a token for this character on the active combat scene first.",
       "WeaponTalentRequired": "Enter the exact name of an existing T.E.A.R.S. weapon talent in Weapon Category (for example, “Klingenwaffen”).",
-      "ChooseWeaponTalent": "Choose weapon talent"
+      "ChooseWeaponTalent": "Choose weapon talent",
+      "WeaponSubcategory": "Weapon subcategory",
+      "BayonetMounted": "Bayonet attached",
+      "BayonetTalent": "Bayonet weapon talent",
+      "BayonetAttack": "Bayonet attack points",
+      "BayonetDamage": "Bayonet damage formula"
     },
     "Roll": {
       "TalentProbe": "Talent check",
@@ -807,6 +812,10 @@
       "ShowEureka": {
         "Name": "Eureka bar",
         "Hint": "Not used in T.E.A.R.S."
+      },
+      "ParriesPerRound": {
+        "Name": "Parries per character and combat round",
+        "Hint": "Optional campaign rule: how many parries may a character attempt per Foundry combat round? The rulebook leaves parries to the GM and sets no fixed quota. 0 means unlimited; default is 1."
       }
     },
     "TalentProbe": "Talent check",
@@ -848,6 +857,9 @@
       "ChecksTitle": "3. Checks",
       "ChecksText": "For a normal talent check, roll three d20s against the three assigned attributes. The talent value is one shared buffer for all three rolls and is not consumed.",
       "ManualNote": "The guided builder applies profession profiles, the 14 attribute points, talent-group budgets, the +5 profession talent, hobby bonuses and specifica. Unspent talent points can purchase pre-catastrophe special abilities. The motorcycle add-on requires the car licence."
+    },
+    "Armor": {
+      "CoveredBodyPart": "Protected body area"
     }
   }
 }

@@ -59,6 +59,24 @@ export function registerSystemSettings() {
   });
   */
  
+  // Optional campaign rule: number of defensive parries per character and Foundry combat round.
+  // The core rulebook gives the GM permission to allow parries but does not define a quota.
+  game.settings.register("tears", "parriesPerRound", {
+    name: "TEARS.Settings.ParriesPerRound.Name",
+    hint: "TEARS.Settings.ParriesPerRound.Hint",
+    scope: "world",
+    config: true,
+    default: "1",
+    type: String,
+    choices: {
+      "0": "Unbegrenzt",
+      "1": "1 Parade",
+      "2": "2 Paraden",
+      "3": "3 Paraden"
+    },
+    onChange: () => { ui.combat?.render?.(); }
+  });
+
   // Force dark mode for the system
   game.settings.register("tears", "forceDarkMode", {
     name: "HTBAH.Settings.ForceDarkMode.Name",

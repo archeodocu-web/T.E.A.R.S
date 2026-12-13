@@ -4,6 +4,8 @@ import { initializeCustomElements } from '../components/_module.mjs';
 import { ITEM_ICON_CATALOG, resolveItemIconPath } from '../helpers/item-icons.mjs';
 import { TEARS_WEAPON_TALENTS, inferTearsWeaponTalentName, normalizeTearsWeaponTalentName } from '../helpers/config.mjs';
 import { openTearsImageGallery, getTearsGalleryCategory } from '../apps/image-gallery.mjs';
+import { openTearsRuleTools, openTearsRestDialog, openTearsCalmDialog, openTearsGMCheckDialog, openUnarmedAttack, openUnarmedParry, startTrauerndenAttack, performTrauerndenBite, attemptGrappleEscape, helpAllyEscape } from '../apps/rules-automation.mjs';
+import { applyTearsChatMode } from "../helpers/chat-message-visibility.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -86,8 +88,8 @@ class NameInputDialog extends foundry.applications.api.HandlebarsApplicationMixi
   constructor({ defaultName = "", onSubmit, initialType = "", itemPicker = true } = {}) {
     const viewportWidth = Math.max(360, Number(window.innerWidth) || 1280);
     const viewportHeight = Math.max(420, Number(window.innerHeight) || 900);
-    const width = Math.min(620, viewportWidth - 24);
-    const height = Math.min(760, viewportHeight - 32);
+    const width = Math.min(820, viewportWidth - 32);
+    const height = Math.min(760, viewportHeight - 36);
     super({ position: { width, height, left: Math.max(8, Math.round((viewportWidth - width) / 2)), top: Math.max(24, Math.round((viewportHeight - height) / 2)) } });
     this.defaultName = defaultName;
     this.onSubmit = onSubmit;
@@ -101,7 +103,7 @@ class NameInputDialog extends foundry.applications.api.HandlebarsApplicationMixi
   static DEFAULT_OPTIONS = {
     id: "create-item-dialog", tag: "dialog",
     window: { title: "Neues Item erstellen", minimizable: false, resizable: true },
-    position: { width: 560, height: "auto" },
+    position: { width: 900, height: "auto" },
     classes: ["dialog", "tears", "htbah-item-create-dialog"],
     actions: { cancel: this.prototype._onCancel, submit: this.prototype._onSubmit }
   };
@@ -128,6 +130,55 @@ class NameInputDialog extends foundry.applications.api.HandlebarsApplicationMixi
 
   _onRender(context, options) {
     if (this.element && !this.element.open) this.element.showModal();
+
+    // ApplicationV2 / native <dialog> may restore a narrower browser default
+    // despite the configured Application position. Apply the usable viewport
+    // width at render time so labels are not squeezed into narrow icon columns.
+    const viewportWidth = Math.max(360, Number(window.innerWidth) || 1280);
+    const viewportHeight = Math.max(420, Number(window.innerHeight) || 900);
+    const dialogWidth = Math.min(900, viewportWidth - 32);
+    const dialogHeight = Math.min(760, viewportHeight - 36);
+    this.setPosition?.({
+      width: dialogWidth,
+      height: dialogHeight,
+      left: Math.max(8, Math.round((viewportWidth - dialogWidth) / 2)),
+      top: Math.max(18, Math.round((viewportHeight - dialogHeight) / 2))
+    });
+    if (this.element instanceof HTMLElement) {
+      this.element.style.setProperty("width", `${dialogWidth}px`, "important");
+      this.element.style.setProperty("min-width", `${Math.min(640, dialogWidth)}px`, "important");
+      this.element.style.setProperty("max-width", `calc(100vw - 32px)`, "important");
+      this.element.style.setProperty("box-sizing", "border-box", "important");
+      const grid = this.element.querySelector(".htbah-icon-grid");
+      if (grid) {
+        grid.style.setProperty("display", "grid", "important");
+        grid.style.setProperty("grid-template-columns", "repeat(5, minmax(0, 1fr))", "important");
+        grid.style.setProperty("gap", "10px", "important");
+        grid.style.setProperty("width", "100%", "important");
+        grid.style.setProperty("min-width", "0", "important");
+      }
+      this.element.querySelectorAll(".htbah-icon-choice").forEach(button => {
+        button.style.setProperty("min-width", "0", "important");
+        button.style.setProperty("min-height", "112px", "important");
+        button.style.setProperty("height", "auto", "important");
+        button.style.setProperty("box-sizing", "border-box", "important");
+        button.style.setProperty("white-space", "normal", "important");
+        button.style.setProperty("overflow", "visible", "important");
+      });
+      this.element.querySelectorAll(".htbah-icon-choice span").forEach(label => {
+        label.style.setProperty("display", "block", "important");
+        label.style.setProperty("width", "100%", "important");
+        label.style.setProperty("min-width", "0", "important");
+        label.style.setProperty("white-space", "normal", "important");
+        label.style.setProperty("word-break", "normal", "important");
+        label.style.setProperty("overflow-wrap", "normal", "important");
+        label.style.setProperty("hyphens", "auto", "important");
+        label.style.setProperty("line-height", "1.25", "important");
+        label.style.setProperty("font-size", ".78rem", "important");
+        label.style.setProperty("text-align", "center", "important");
+      });
+    }
+
     const nameInput = this.element.querySelector('input[name="name"]');
     if (nameInput) { nameInput.focus(); nameInput.select(); }
 
@@ -185,7 +236,12 @@ class NameInputDialog extends foundry.applications.api.HandlebarsApplicationMixi
 
   _submit() {
     const name = this.element.querySelector('input[name="name"]')?.value?.trim();
-    if (!name) { ui.notifications.warn(game.i18n.localize("HTBAH.WarnNameRequired")); return; }
+    if (!name) {
+      const key = "HTBAH.WarnNameRequired";
+      const localized = game.i18n.localize(key);
+      ui.notifications.warn(localized === key ? "Bitte gib einen Namen ein." : localized);
+      return;
+    }
     if (this.itemPicker && (!this.selectedType || !this.selectedIcon)) { ui.notifications.warn("Bitte wähle eine Kategorie und ein Icon aus."); return; }
     const explicitWeaponType = this.element.querySelector('select[name="weaponTalent"]')?.value || this.selectedWeaponTalent;
     const weaponType = this.selectedType === "weapon"
@@ -195,8 +251,27 @@ class NameInputDialog extends foundry.applications.api.HandlebarsApplicationMixi
       ui.notifications.warn("Bitte ordne die Waffe einem T.E.A.R.S.-Waffentalent zu. Bei eindeutigen Namen wird die Kategorie automatisch vorgeschlagen.");
       return;
     }
+    const weaponProfiles = {
+      "Schusswaffen Pistolen": { weaponCategory: "firearm-pistol", attackMode: "ranged" },
+      "Schusswaffen Gewehre": { weaponCategory: "firearm-rifle", attackMode: "ranged" },
+      "Bögen": { weaponCategory: "bow", attackMode: "ranged" },
+      "Wurfwaffen": { weaponCategory: "thrown", attackMode: "ranged" },
+      "Nahkampfwaffen stumpf": { weaponCategory: "melee-blunt", attackMode: "melee" },
+      "Klingenwaffen": { weaponCategory: "melee-edged", attackMode: "melee" },
+      "Nahkampfwaffen spitz": { weaponCategory: "melee-pointed", attackMode: "melee" }
+    };
+    const weaponProfile = weaponProfiles[weaponType] || { weaponCategory: "other", attackMode: "melee" };
     this.close();
-    const selection = { name, type: this.selectedType || this.initialType, icon: this.selectedIcon, weaponType };
+    const iconDefinition = ITEM_ICON_CATALOG.find(icon => icon.type === this.selectedType && icon.path === this.selectedIcon);
+    const selection = {
+      name,
+      type: this.selectedType || this.initialType,
+      icon: this.selectedIcon,
+      weaponType,
+      armorType: iconDefinition?.armorType || "",
+      armorLocation: iconDefinition?.armorLocation || "",
+      ...weaponProfile
+    };
     this.onSubmit?.(this.itemPicker || this.initialType === "weapon" ? selection : name);
   }
 }
@@ -256,6 +331,18 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       rollInitiative: this.prototype._onRollInitiative,
       npcMeleeAttack: this.prototype._onNPCMeleeAttack,
       npcRangedAttack: this.prototype._onNPCRangedAttack,
+      openTearsRuleTools: this.prototype._onOpenTearsRuleTools,
+      openTearsRest: this.prototype._onOpenTearsRest,
+      openTearsCalm: this.prototype._onOpenTearsCalm,
+      openTearsGMCheck: this.prototype._onOpenTearsGMCheck,
+      unarmedAttack: this.prototype._onUnarmedAttack,
+      unarmedParry: this.prototype._onUnarmedParry,
+      trauerndenAttack: this.prototype._onTrauerndenAttack,
+      trauerndenBite: this.prototype._onTrauerndenBite,
+      grappleEscape: this.prototype._onGrappleEscape,
+      grappleBayonet: this.prototype._onGrappleBayonet,
+      amputateHand: this.prototype._onAmputateHand,
+      helpAllyEscape: this.prototype._onHelpAllyEscape,
       rollHeaderAbility: this.prototype._onRollHeaderAbility,
       rollHeaderWeapon: this.prototype._onRollHeaderWeapon,
       rollHeaderParry: this.prototype._onRollHeaderParry,
@@ -306,6 +393,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     Object.assign(context, {
       editable: isEditable,
       owner: this.document.isOwner,
+      isGM: game.user.isGM,
       limited: this.document.limited,
       actor: this.document,
       system: this.document.system,
@@ -344,21 +432,50 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     const checkPenalty = this.document._getTearsCheckPenalty();
     const stanceAttack = Number(this.document.system.attributes.combat?.attackModifier) || 0;
     const stanceParry = Number(this.document.system.attributes.combat?.parryModifier) || 0;
+    const characterGrappled = Boolean(this.document.getFlag("tears", "grappledBy"));
     context.combatSettings = this.document.system.attributes.combat;
     context.combatWeapons = this.document.items
-      .filter(item => item.type === "weapon")
+      .filter(item => item.type === "weapon" && item.system?.equipped)
       .map(item => {
-        const attackBase = item.system.attackMode === "ranged" ? context.combatData.atd : context.combatData.atn;
+        const distanceValues = ["5m", "10m", "25m", "50m", "100m"].map(key => Number(item.system?.[`distance${key}`]) || 0);
+        const distanceAttack = distanceValues.some(value => value > 0) ? Math.max(...distanceValues) : Number(item.system.attackValue) || 0;
+        const firearm = String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""));
+        const bayonetMode = characterGrappled && firearm && Boolean(item.system?.bayonetMounted);
+        const bayonetTalentName = String(item.system?.bayonetTalent || "Nahkampfwaffen spitz").toLocaleLowerCase("de");
+        const bayonetTalent = this.document.items.find(ability => ability.type === "ability" && ability.name.toLocaleLowerCase("de") === bayonetTalentName);
+        const bayonetTalentValue = Math.max(Number(bayonetTalent?.system?.value) || 0, Number(bayonetTalent?.system?.professionBonus) || 0) + (Number(bayonetTalent?.system?.professionVariableBonus) || 0) + (Number(bayonetTalent?.system?.hobbyBonus) || 0);
+        const attackAllocation = bayonetMode ? (Number(item.system?.bayonetAttackValue) || bayonetTalentValue) : item.system.attackMode === "ranged" ? distanceAttack : (Number(item.system.attackValue) || 0);
+        const attackBase = bayonetMode ? context.combatData.atn : item.system.attackMode === "ranged" ? context.combatData.atd : context.combatData.atn;
         return {
           id: item.id,
           name: item.name,
           img: resolveItemIconPath(item.system?.icon || item.img, item.type),
           system: item.system,
-          attackTarget: Math.max(0, attackBase + (Number(item.system.attackValue) || 0) + stanceAttack - checkPenalty.total),
-          parryTarget: Math.max(0, context.combatData.pa + (Number(item.system.parryValue) || 0) + stanceParry - checkPenalty.total),
-          modeLabel: game.i18n.localize(item.system.attackMode === "ranged" ? "TEARS.Combat.RangedAttack" : "TEARS.Combat.MeleeAttack")
+          attackTarget: Math.max(0, attackBase + attackAllocation + stanceAttack - checkPenalty.total - (checkPenalty.confusionExtra || 0)),
+          parryTarget: Math.max(0, context.combatData.pa + (Number(item.system.parryValue) || 0) + stanceParry - checkPenalty.total - (checkPenalty.confusionExtra || 0)),
+          modeLabel: bayonetMode ? "Bajonett · Nahkampf" : game.i18n.localize(item.system.attackMode === "ranged" ? "TEARS.Combat.RangedAttack" : "TEARS.Combat.MeleeAttack")
         };
       });
+    context.isGrappled = characterGrappled;
+    context.grappledBy = this.document.getFlag("tears", "grappledBy") || "";
+    const grappleBayonet = this.document.items.find(item => item.type === "weapon" && item.system?.equipped && item.system?.bayonetMounted && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
+    context.grappleBayonetWeaponId = grappleBayonet?.id || null;
+    context.tearsInfection = this.document.getFlag("tears", "infected") || null;
+    context.handCanAmputate = Boolean(context.tearsInfection?.handCanAmputate && context.tearsInfection?.location === "Hände");
+    const leNow = Number(this.document.system.attributes.health.value) || 0;
+    const leMax = Number(this.document.system.attributes.health.max) || 0;
+    const ggNow = Number(this.document.system.attributes.mentalHealth.value) || 0;
+    const ggMax = Number(this.document.system.attributes.mentalHealth.max) || 0;
+    context.tearsStates = {
+      exhausted: leMax > 0 && leNow < leMax / 2,
+      severelyWounded: leNow < 20,
+      ongoingFear: ggMax > 0 && ggNow < ggMax / 2,
+      muffensausen: ggNow < 40,
+      confused: ggNow < 30,
+      paranoia: ggNow < 20,
+      panic: ggNow < 10,
+      madness: ggNow <= 0
+    };
     context.mentalHealthPercentage = this.document.system.attributes.mentalHealth.max
       ? (this.document.system.attributes.mentalHealth.value / this.document.system.attributes.mentalHealth.max) * 100
       : 0;
@@ -1093,10 +1210,27 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
    */
   _getItemSubtitle(item) {
     switch(item.type) {
-      case 'weapon':
-        return `${item.system.formula}`;
-      case 'armor':
-        return `Armor: ${item.system.armor}`;
+      case 'weapon': {
+        const categories = {
+          "firearm-pistol": "Schusswaffe · Pistole/Revolver",
+          "firearm-rifle": "Schusswaffe · Gewehr/Büchse",
+          "firearm-shotgun": "Schusswaffe · Flinte",
+          "bow": "Bogen",
+          "crossbow": "Armbrust",
+          "thrown": "Wurfwaffe",
+          "melee-blunt": "Nahkampf · stumpf",
+          "melee-edged": "Nahkampf · Klinge",
+          "melee-pointed": "Nahkampf · spitz"
+        };
+        const category = categories[item.system?.weaponCategory] || (item.system?.attackMode === "ranged" ? "Distanzwaffe" : "Nahkampfwaffe");
+        const bayonet = item.system?.bayonetMounted ? " · Bajonett" : "";
+        return `${category}${bayonet} · ${item.system.formula}`;
+      }
+      case 'armor': {
+        const slotLabels = { hands: "Hände", arms: "Arme", feet: "Füße", legs: "Beine", head: "Kopf", torso: "Torso", hips: "Hüfte" };
+        const typeLabels = { gloves: "Handschuhe", boots: "Stiefel", armguards: "Armschutz", hipguards: "Hüftschutz", legguards: "Beinschutz", helmet: "Helm", vest: "Weste", clothing: "Allgemeine Kleidung", cloak: "Umhang", light: "Leichte Rüstung", medium: "Mittlere Rüstung", heavy: "Schwere Rüstung", shield: "Schild" };
+        return `${typeLabels[item.system?.armorType] || "Rüstung"} · ${slotLabels[item.system?.armorLocation] || "Körperbereich nicht festgelegt"} · RS ${item.system.armor}`;
+      }
       case 'tool':
       case 'consumable':
       case 'item':
@@ -1263,34 +1397,75 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
   /**
    * Handle initiative rolls
    */
-  async _rollNPCAttack(mode) {
+  async _rollNPCAttack(mode, options = {}) {
     if (this.document.type !== "npc") return;
+    if (!game.user.isGM && !this.document.isOwner) return;
     const combat = this.document.system.attributes.combat ?? {};
     const target = Math.max(0, Number(mode === "ranged" ? combat.attackRanged : combat.attackMelee) || 0);
     const damage = mode === "ranged" ? this.document.system.npc?.rangedDamage : this.document.system.npc?.meleeDamage;
+    const selectedToken = Array.from(game.user.targets ?? [])[0];
+    const defender = selectedToken?.actor ?? null;
     const roll = await (new Roll("1d20")).evaluate();
-    const total = roll.total;
-    const success = total <= target;
-    let damageRoll = null;
-    if (success && damage) {
-      const formula = String(damage).replace(/[wW]/g, "d").replace(/\s+/g, "");
-      try { damageRoll = await (new Roll(formula)).evaluate(); } catch (error) { console.warn("T.E.A.R.S. | Ungültige NPC-Schadensformel", formula, error); }
-    }
+    const total = Number(roll.total);
+    const criticalSuccess = total === 1;
+    const criticalFailure = total === 20;
+    const success = criticalSuccess || (!criticalFailure && total <= target);
     const attackName = mode === "ranged" ? "Fernkampf" : "Nahkampf";
-    const outcome = success ? "PROBE GELUNGEN – TREFFER" : "PROBE MISSGLÜCKT – FEHLSCHLAG";
-    await roll.toMessage({
+    const outcome = !success ? (criticalFailure ? "KRITISCHER MISSERFOLG" : "PROBE MISSGLÜCKT – FEHLSCHLAG")
+      : criticalSuccess ? "KRITISCHER TREFFER" : "PROBE GELUNGEN – TREFFER";
+    const criticalLine = criticalSuccess ? "<p class=\"tears-critical-callout\"><strong>KRITISCHER TREFFER</strong> · Nicht pariert: ausgewürfelten Schaden verdoppeln.</p>"
+      : criticalFailure ? "<p class=\"tears-critical-callout is-failure\"><strong>KRITISCHER MISSERFOLG</strong></p>" : "";
+    const combatAction = success && defender ? {
+      kind: "npcAttack", sourceActorUuid: this.document.uuid, targetActorUuid: defender.uuid,
+      damageFormula: damage || "1d6", attackMode: mode, criticalSuccess, success: true,
+      attackResolved: true, parryResolved: false, damageRolled: false
+    } : null;
+    let damageRoll = null;
+    // Without a selected target there is no chat-context parade to resolve;
+    // retain the previous immediate damage behaviour for unopposed test rolls.
+    if (success && !defender && damage) {
+      const formula = String(damage).replace(/[wW]/g, "d").replace(/\s+/g, "");
+      try { damageRoll = await (new Roll(criticalSuccess ? `(${formula})*2` : formula)).evaluate(); }
+      catch (error) { console.warn("T.E.A.R.S. | Ungültige NPC-Schadensformel", formula, error); }
+    }
+    const messageData = {
       speaker: ChatMessage.getSpeaker({actor:this.document}),
-      flavor: `<strong>${this.document.name} · ${attackName}</strong><br>W20 ${total} gegen AT ${target}<br><strong>${outcome}</strong>${damageRoll ? `<br>Schaden automatisch ausgewürfelt: <strong>${damageRoll.total}</strong>` : success && damage ? `<br>Schadensformel: ${damage}` : ""}`
-    });
-    if (damageRoll) await damageRoll.toMessage({
-      speaker: ChatMessage.getSpeaker({actor:this.document}),
-      flavor: `<strong>${this.document.name} · ${attackName}: automatischer Schaden</strong>`
-    });
-    return {roll, success, target, damage, damageRoll};
+      rolls: [roll, ...(damageRoll ? [damageRoll] : [])],
+      flavor: `${this.document.name} · ${attackName}`,
+      content: `<strong>W20 ${total} gegen AT ${target}</strong><br><strong>${outcome}</strong>${defender ? `<br>Ziel: ${Handlebars.escapeExpression(defender.name)}. Rechtsklick auf diese Nachricht für Parade und Schaden.` : ""}${criticalLine}${damageRoll ? `<br>Schaden: <strong>${damageRoll.total}</strong>${criticalSuccess ? " (kritisch verdoppelt)" : ""}` : ""}`,
+      ...(combatAction ? { flags: { tears: { combatAction } } } : {})
+    };
+    await ChatMessage.create(applyTearsChatMode(messageData));
+    return { roll, success, target, damage, damageRoll, defender, criticalSuccess, criticalFailure };
   }
 
   _onNPCMeleeAttack() { return this._rollNPCAttack("melee"); }
   _onNPCRangedAttack() { return this._rollNPCAttack("ranged"); }
+
+  _onOpenTearsRuleTools() { return openTearsRuleTools(this.document); }
+  _onOpenTearsRest() { return openTearsRestDialog(this.document); }
+  _onOpenTearsCalm() { return openTearsCalmDialog(this.document); }
+  _onOpenTearsGMCheck() { return openTearsGMCheckDialog(this.document); }
+  _onUnarmedAttack() { return openUnarmedAttack(this.document); }
+  _onUnarmedParry() { return openUnarmedParry(this.document); }
+  _onTrauerndenAttack() { return startTrauerndenAttack(this.document); }
+  _onTrauerndenBite() { return performTrauerndenBite(this.document); }
+  _onGrappleEscape() { return attemptGrappleEscape(this.document); }
+  _onGrappleBayonet() {
+    const weapon = this.document.items.find(item => item.type === "weapon" && item.system?.equipped && item.system?.bayonetMounted && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
+    if (!weapon) { ui.notifications.warn("Keine ausgerüstete Schusswaffe mit aufgesetztem Bajonett gefunden."); return; }
+    return this.document.rollWeaponCheck(weapon, "attack");
+  }
+  async _onAmputateHand() {
+    if (!game.user.isGM && !this.document.isOwner) return;
+    const infection = this.document.getFlag("tears", "infected");
+    if (!infection || infection.location !== "Hände") return;
+    await this.document.setFlag("tears", "amputatedHand", true);
+    await this.document.unsetFlag("tears", "infected");
+    await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({actor:this.document}), flavor: "Amputation", content: `<strong>${this.document.name}</strong>: Die infizierte Hand wurde amputiert. Die Ausbreitung wird aufgehalten; medizinische Versorgung ist erforderlich.` }));
+    this.render();
+  }
+  _onHelpAllyEscape() { return helpAllyEscape(this.document); }
 
   async _onRollInitiative(event, target) {
     if (!this.document.isOwner && !game.user.isGM) return;
@@ -1445,7 +1620,23 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       case "roll":
       case "rollItem":
         if (!this.document.isOwner && !game.user.isGM) return;
-        if (item) item.roll();
+        if (item?.type === "ability") {
+          const modifierInput = target.closest(".tears-talent-row")?.querySelector("[data-tears-probe-modifier]");
+          const modifierText = String(modifierInput?.value ?? "0").trim().replace(/[−﹣－]/g, "-").replace(/[＋]/g, "+");
+          if (modifierText !== "" && !/^[+-]?\d+$/.test(modifierText)) {
+            ui.notifications.warn("Der Probenmodifikator muss eine ganze Zahl sein, z. B. +3 oder -5.");
+            modifierInput?.focus();
+            return;
+          }
+          const modifier = modifierText === "" ? 0 : Number(modifierText);
+          if (!Number.isFinite(modifier) || !Number.isInteger(modifier)) {
+            ui.notifications.warn("Der Probenmodifikator muss eine endliche ganze Zahl sein.");
+            modifierInput?.focus();
+            return;
+          }
+          if (modifierInput) modifierInput.value = "0";
+          this.document.rollTalent(item, { modifier });
+        } else if (item) item.roll();
         break;
       case "attack":
         if (!this.document.isOwner && !game.user.isGM) return;
@@ -1651,10 +1842,19 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
         itemPicker: chooseItemType,
         onSubmit: async selection => {
           const isWeaponSelection = (chooseItemType && selection?.type === "weapon") || requestedType === "weapon";
+          const weaponFields = isWeaponSelection ? {
+            weaponType: selection.weaponType,
+            weaponCategory: selection.weaponCategory || "other",
+            attackMode: selection.attackMode || "melee"
+          } : {};
+          const armorFields = chooseItemType && selection?.type === "armor" ? {
+            armorType: selection.armorType || "vest",
+            armorLocation: selection.armorLocation || "torso"
+          } : {};
           const data = chooseItemType
-            ? { name: selection.name, type: selection.type, system: { ...systemData, icon: selection.icon, ...(isWeaponSelection ? { weaponType: selection.weaponType, attackMode: "melee" } : {}) } }
+            ? { name: selection.name, type: selection.type, system: { ...systemData, icon: selection.icon, ...weaponFields, ...armorFields } }
             : isWeaponSelection
-              ? { name: selection.name, type: "weapon", system: { ...systemData, weaponType: selection.weaponType, attackMode: "melee" } }
+              ? { name: selection.name, type: "weapon", system: { ...systemData, ...weaponFields } }
               : { name: selection, type: requestedType, system: systemData };
           try {
             const created = await this.document.createEmbeddedDocuments(documentClass, [data]);

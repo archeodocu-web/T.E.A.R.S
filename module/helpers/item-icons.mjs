@@ -13,10 +13,15 @@ export const ITEM_ICON_CATALOG = [
   { type: "consumable", name: "Chemikalien und Flüssigkeiten", slug: "chemical", path: `${ITEM_ICON_ROOT}vial.svg` },
 
   // Schutz und Kleidung
-  { type: "armor", name: "Rüstung und Schutzkleidung", slug: "armor", path: `${ITEM_ICON_ROOT}armor-vest.svg` },
-  { type: "armor", name: "Kopf- und Gesichtsschutz", slug: "headgear", path: `${ITEM_ICON_ROOT}helmet.svg` },
-  { type: "armor", name: "Schuhe und Beinschutz", slug: "footwear", path: `${ITEM_ICON_ROOT}boots.svg` },
-  { type: "armor", name: "Kleidung und Umhänge", slug: "clothing", path: `${ITEM_ICON_ROOT}cloak.svg` },
+  { type: "armor", name: "Rüstung / Brustschutz", slug: "armor", path: `${ITEM_ICON_ROOT}armor-vest.svg`, armorType: "vest", armorLocation: "torso" },
+  { type: "armor", name: "Kopf- und Gesichtsschutz", slug: "headgear", path: `${ITEM_ICON_ROOT}helmet.svg`, armorType: "helmet", armorLocation: "head" },
+  { type: "armor", name: "Handschuhe / Handschutz", slug: "gloves", path: `${ITEM_ICON_ROOT}gloves.svg`, armorType: "gloves", armorLocation: "hands" },
+  { type: "armor", name: "Armschutz", slug: "armguards", path: `${ITEM_ICON_ROOT}armguards.svg`, armorType: "armguards", armorLocation: "arms" },
+  { type: "armor", name: "Hüftschutz", slug: "hipguards", path: `${ITEM_ICON_ROOT}hipguards.svg`, armorType: "hipguards", armorLocation: "hips" },
+  { type: "armor", name: "Schuhe", slug: "footwear", path: `${ITEM_ICON_ROOT}boots.svg`, armorType: "boots", armorLocation: "feet" },
+  { type: "armor", name: "Beinschutz", slug: "legguards", path: `${ITEM_ICON_ROOT}legguards.svg`, armorType: "legguards", armorLocation: "legs" },
+  { type: "armor", name: "Allgemeine Kleidung", slug: "general-clothing", path: `${ITEM_ICON_ROOT}shirt.svg`, armorType: "clothing", armorLocation: "torso" },
+  { type: "armor", name: "Umhänge", slug: "cloaks", path: `${ITEM_ICON_ROOT}cloak.svg`, armorType: "cloak", armorLocation: "torso" },
 
   // Werkzeuge und Ausrüstung
   { type: "tool", name: "Handwerkzeug", slug: "hand-tool", path: `${ITEM_ICON_ROOT}hammer-tool.svg` },
@@ -70,7 +75,11 @@ const LEGACY_ICON_CATEGORIES = {
   },
   armor: {
     helmet: "helmet.svg", hood: "helmet.svg", "face-mask": "helmet.svg", "chain-coif": "helmet.svg",
-    boots: "boots.svg", greaves: "boots.svg", "knee-pads": "boots.svg", cloak: "cloak.svg"
+    gloves: "gloves.svg", gauntlets: "gloves.svg", "hand-guards": "gloves.svg",
+    armguards: "armguards.svg", bracers: "armguards.svg", "arm-guards": "armguards.svg",
+    hipguards: "hipguards.svg", "hip-guards": "hipguards.svg", belt: "hipguards.svg",
+    boots: "boots.svg", shoes: "boots.svg", greaves: "legguards.svg", "knee-pads": "legguards.svg", legguards: "legguards.svg",
+    clothing: "shirt.svg", shirt: "shirt.svg", clothes: "shirt.svg", cloak: "cloak.svg", cape: "cloak.svg"
   },
   tool: {
     binoculars: "binoculars.svg", telescope: "binoculars.svg", "magnifying-glass": "binoculars.svg",

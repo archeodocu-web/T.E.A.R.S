@@ -1,6 +1,10 @@
 import { SYSTEM_ID } from "./config.mjs";
+import { applyTearsChatMode } from "./chat-message-visibility.mjs";
+import { resolveTrauerndenParryFromChat, skipTrauerndenParryFromChat, attemptGrappleEscape, helpAllyEscape, performTrauerndenBite, performBayonetGrappleEscape } from "../apps/rules-automation.mjs";
+import { getTearsParryStatus, registerTearsParryAttempt } from "./parry-tracker.mjs";
 
 let activeDamageMenu = null;
+const activeParryMessages = new Set();
 const messageListenerControllers = new WeakMap();
 const applyingMagicEffectMessages = new Set();
 
@@ -339,12 +343,150 @@ function closeDamageActionMenu() {
   activeDamageMenu = null;
 }
 
+function getCombatAction(message) {
+  const data = getSystemMessageFlags(message).combatAction;
+  return data && typeof data === "object" ? data : null;
+}
+
+async function postCombatContextResult(actor, title, content, rolls=[]) {
+  return ChatMessage.create(applyTearsChatMode({
+    speaker: ChatMessage.getSpeaker({ actor }), flavor: title,
+    content: `<section class="tears-roll-card">${content}</section>`, rolls
+  }));
+}
+
+async function resolveChatParry(message, selectedWeaponId = null) {
+  const meta = getCombatAction(message);
+  if (!meta || meta.parryResolved || meta.parryPending) return;
+  if (meta.kind === "trauerndenFirstAttack") return resolveTrauerndenParryFromChat(message, true);
+  const defender = await fromUuid(meta.targetActorUuid);
+  const attacker = await fromUuid(meta.sourceActorUuid);
+  if (!defender || !attacker) { ui.notifications.warn("Angreifer oder Verteidiger konnte nicht gefunden werden."); return; }
+  if (!game.user.isGM && !defender.isOwner) { ui.notifications.warn("Nur die Spielleitung oder der betroffene Spieler kann diese Parade ausführen."); return; }
+  const penalties = defender._getTearsCheckPenalty?.() ?? { total: 0, confusionExtra: 0, panic: false };
+  if (penalties.panic) { ui.notifications.warn("Bei Panik kann keine Parade ausgeführt werden."); return; }
+  const equipped = defender.items?.filter(item => item.type === "weapon" && item.system?.equipped) ?? [];
+  if (!selectedWeaponId && equipped.length > 1) {
+    const options = `<option value="none">Ohne Waffenbonus</option>${equipped.map(item => `<option value="${item.id}">${Handlebars.escapeExpression(item.name)} · PA ${Number(item.system?.parryValue) || 0}</option>`).join("")}`;
+    new Dialog({ title: "Parade-Waffe auswählen", content: `<form><label>Welche ausgerüstete Waffe wird für die Parade verwendet?</label><select name="weapon">${options}</select></form>`, buttons: {
+      roll: { label: "Parade würfeln", callback: html => { const form = html[0]?.querySelector("form") ?? html.querySelector?.("form"); return resolveChatParry(message, form?.elements.weapon.value || "none"); } },
+      cancel: { label: "Abbrechen" }
+    } }, { width: 420 }).render(true);
+    return;
+  }
+  const selectedWeapon = selectedWeaponId && selectedWeaponId !== "none" ? equipped.find(item => item.id === selectedWeaponId) : equipped.length === 1 ? equipped[0] : null;
+  const bestParry = Number(selectedWeapon?.system?.parryValue) || 0;
+  const basePA = defender.type === "npc"
+    ? Number(defender.system?.attributes?.combat?.parry) || 0
+    : Number(defender.combatData?.pa) || 0;
+  const pa = Math.max(0, basePA + bestParry + (Number(defender.system?.attributes?.combat?.parryModifier) || 0) - (penalties.total || 0) - (penalties.confusionExtra || 0));
+  const messageKey = message.uuid || message.id;
+  if (activeParryMessages.has(messageKey)) return;
+  activeParryMessages.add(messageKey);
+  await message.setFlag(SYSTEM_ID, "combatAction.parryPending", true);
+  try {
+    const reservation = await registerTearsParryAttempt(defender);
+    if (!reservation.allowed) {
+      await message.setFlag(SYSTEM_ID, "combatAction.parryPending", false);
+      await message.setFlag(SYSTEM_ID, "combatAction.parryResolved", true);
+      await message.setFlag(SYSTEM_ID, "combatAction.parried", false);
+      const limitText = reservation.limit === 0 ? "unbegrenzt" : `${reservation.used}/${reservation.limit}`;
+      ui.notifications.warn(`${defender.name} hat sein Parade-Kontingent (${limitText}) ausgeschöpft. Der Angriff ist nicht pariert; der Schadenswurf ist jetzt freigegeben.`);
+      await postCombatContextResult(defender, "Parade-Kontingent ausgeschöpft", `${Handlebars.escapeExpression(defender.name)} kann in dieser Runde nicht mehr parieren. Der Angriff bleibt unabwehrt; im Kontextmenü kann jetzt der Schaden gewürfelt werden.`);
+      ui.combat?.render?.();
+      return;
+    }
+    const roll = await (new Roll("1d20")).evaluate();
+    const result = Number(roll.total);
+    const success = result === 1 || (result !== 20 && result <= pa);
+    await message.setFlag(SYSTEM_ID, "combatAction.parryResolved", true);
+    await message.setFlag(SYSTEM_ID, "combatAction.parried", success);
+    await message.setFlag(SYSTEM_ID, "combatAction.parryRoll", result);
+    await postCombatContextResult(defender, "Parade", `W20 ${result} gegen PA ${pa} (Basis ${basePA} + Waffen-Paradebonus ${bestParry} − Mali ${penalties.total || 0}). <strong>${success ? "Parade gelungen – Angriff abgewehrt." : "Parade misslungen – der Treffer kann Schaden verursachen."}</strong><p>Paraden in dieser Kampfrunde: ${reservation.limit === 0 ? `${reservation.used} (unbegrenzt)` : `${reservation.used}/${reservation.limit}`}</p>`, [roll]);
+
+    // Rulebook p.40: a successful parry with a pointed melee weapon or blade
+    // against an unarmed attacker causes half the parrying weapon's damage.
+    const attackerHasWeapon = meta.kind === "weaponAttack" ? Boolean(meta.weaponUuid) : attacker.items?.some(item => item.type === "weapon" && item.system?.equipped);
+    if (success && !attackerHasWeapon) {
+      const eligible = selectedWeapon && (/nahkampfwaffen\s*spitz|klingenwaffen/i.test(String(selectedWeapon.system?.weaponType || ""))
+        || ["melee-pointed", "melee-edged"].includes(String(selectedWeapon.system?.weaponCategory || ""))) ? [selectedWeapon] : [];
+      if (eligible.length) {
+        const options = eligible.map(item => `<option value="${item.id}">${Handlebars.escapeExpression(item.name)} · ${Handlebars.escapeExpression(String(item.system?.formula || "1d6"))}</option>`).join("");
+        new Dialog({
+          title: "Parade gegen waffenlosen Angreifer",
+          content: `<form><p>Das Regelwerk sieht bei einer erfolgreichen Parade mit einer spitzen Nahkampfwaffe oder Klingenwaffe gegen einen unbewaffneten Angreifer halben Waffenschaden vor.</p><label>Verwendete Parade-Waffe</label><select name="weapon">${options}</select></form>`,
+          buttons: { roll: { label: "Halben Schaden würfeln", callback: async html => {
+            const form = html[0]?.querySelector("form") ?? html.querySelector?.("form");
+            const weapon = eligible.find(item => item.id === form?.elements.weapon.value);
+            if (!weapon) return;
+            const formula = String(weapon.system?.formula || "1d6").replace(/(\d+)\s*[wW]\s*(\d+)/g, "$1d$2");
+            if (!/^[0-9dD+\-*/().\s]+$/.test(formula)) { ui.notifications.warn("Ungültige Schadensformel der Parade-Waffe."); return; }
+            const retaliation = await (new Roll(`(${formula})/2`)).evaluate();
+            await ChatMessage.create(applyTearsChatMode({
+              speaker: ChatMessage.getSpeaker({ actor: defender }), flavor: "Halber Waffenschaden durch Parade",
+              content: `<section class="tears-roll-card"><strong>${Handlebars.escapeExpression(attacker.name)}</strong> erleidet halben Schaden durch ${Handlebars.escapeExpression(weapon.name)}: <strong>${retaliation.total}</strong>.</section>`,
+              rolls: [retaliation], flags: { tears: { damage: { amount: Math.max(0, Number(retaliation.total) || 0), targetActorUuids: [attacker.uuid] } } }
+            }));
+          } }, cancel: { label: "Abbrechen" } }
+        }, { width: 460 }).render(true);
+      }
+    }
+  } finally {
+    await message.setFlag(SYSTEM_ID, "combatAction.parryPending", false).catch(() => {});
+    activeParryMessages.delete(messageKey);
+    ui.combat?.render?.();
+  }
+}
+
+async function rollAttackDamageFromMessage(message) {
+  const meta = getCombatAction(message);
+  if (!meta || meta.damageRolled || !meta.success && meta.kind === "legacy") return;
+  if (meta.parryResolved && meta.parried) { ui.notifications.info("Der Angriff wurde erfolgreich pariert; es entsteht kein Schaden."); return; }
+  if (!meta.parryResolved && meta.targetActorUuid) {
+    ui.notifications.warn("Entscheide zuerst: Parade ausführen oder auf eine Parade verzichten.");
+    return;
+  }
+  const source = await fromUuid(meta.sourceActorUuid);
+  if (!source) { ui.notifications.warn("Der Angreifer konnte nicht gefunden werden."); return; }
+  await message.setFlag(SYSTEM_ID, "combatAction.damageRolled", true);
+  const critical = Boolean(meta.criticalSuccess);
+  if (meta.weaponUuid) {
+    const weapon = await fromUuid(meta.weaponUuid);
+    if (!weapon || weapon.type !== "weapon") { await message.setFlag(SYSTEM_ID, "combatAction.damageRolled", false); ui.notifications.warn("Die verwendete Waffe wurde nicht gefunden."); return; }
+    const damageResult = await source.rollWeaponDamage(weapon, { critical, formulaOverride: meta.damageFormula || null, targetActorUuid: meta.targetActorUuid || null });
+    if (!damageResult) await message.setFlag(SYSTEM_ID, "combatAction.damageRolled", false);
+    return damageResult;
+  }
+  const formula = String(meta.damageFormula || "1d6").replace(/(\d+)\s*[wW]\s*(\d+)/g, "$1d$2");
+  if (!/^[0-9dD+\-*/().\s]+$/.test(formula)) { await message.setFlag(SYSTEM_ID, "combatAction.damageRolled", false); ui.notifications.warn("Ungültige Schadensformel."); return; }
+  try {
+    const roll = await (new Roll(critical ? `(${formula})*2` : formula)).evaluate();
+    await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: source }), flavor: "Automatischer Angriffsschaden", content: `<section class="tears-roll-card">Schaden: <strong>${roll.total}</strong>${critical ? " · Kritischer Treffer, Schaden verdoppelt" : ""}</section>`, rolls: [roll], flags: { tears: { damage: { amount: Number(roll.total) || 0, targetActorUuids: meta.targetActorUuid ? [meta.targetActorUuid] : [] } } } }));
+  } catch (error) {
+    await message.setFlag(SYSTEM_ID, "combatAction.damageRolled", false);
+    console.error("T.E.A.R.S. | Damage roll from chat action failed", error);
+    ui.notifications.error("Schadenswurf konnte nicht ausgeführt werden.");
+  }
+}
+
+async function chooseOwnedCharacterForRescue(zombie, victim) {
+  const owned = game.actors.filter(actor => actor.type === "character" && (game.user.isGM || actor.isOwner));
+  const helper = game.user.character && owned.some(actor => actor.id === game.user.character.id) ? game.user.character : owned.length === 1 ? owned[0] : null;
+  if (helper) return helpAllyEscape(helper, zombie);
+  if (!owned.length) { ui.notifications.warn("Du hast keinen eigenen Spielercharakter für den Befreiungsangriff."); return; }
+  const options = owned.map(actor => `<option value="${actor.id}">${Handlebars.escapeExpression(actor.name)}</option>`).join("");
+  new Dialog({ title: "Mitspieler befreien", content: `<form><label>Helfender Charakter</label><select name="helper">${options}</select></form>`, buttons: {
+    roll: { label: "Befreiungsangriff", callback: html => { const form = html[0]?.querySelector("form") ?? html.querySelector?.("form"); const actor = owned.find(entry => entry.id === form?.elements.helper.value); if (actor) helpAllyEscape(actor, zombie); } },
+    cancel: { label: "Abbrechen" }
+  } }, { width: 380 }).render(true);
+}
+
 /**
  * Show a small native HTML menu at the mouse position. This deliberately does
  * not instantiate Foundry's ContextMenu class: the right-click handler belongs
  * to the ChatMessage HTMLElement supplied by renderChatMessageHTML.
  */
-function openDamageActionMenu(event, message) {
+async function openDamageActionMenu(event, message) {
   closeDamageActionMenu();
 
   const menu = document.createElement("div");
@@ -363,6 +505,50 @@ function openDamageActionMenu(event, message) {
     }
     if (magicUse.effect?.type === "armor" && Number(magicUse.effect.value) > 0 && !magicUse.effectApplied) {
       actions.push({ icon: "fa-solid fa-shield", label: game.i18n.localize("HTBAH.Magic.ApplyEffect"), run: () => applyMagicEffectFromMessage(message) });
+    }
+  }
+
+  const combatAction = getCombatAction(message);
+  if (combatAction) {
+    if (combatAction.kind === "trauerndenFirstAttack" && !combatAction.parryResolved) {
+      if (combatAction.parryPending) {
+        actions.push({ icon: "fa-solid fa-hourglass-half", label: "Parade wird bereits ausgewürfelt", run: () => ui.notifications.info("Die Parade für diesen Angriff läuft bereits.") });
+      } else {
+        const defender = await fromUuid(combatAction.targetActorUuid);
+        const status = defender ? getTearsParryStatus(defender) : null;
+        if (status && !status.allowed) {
+          actions.push({
+            icon: "fa-solid fa-shield-halved",
+            label: `PA verbraucht (${status.used}/${status.limit || "∞"}) – Folgeangriff ausführen`,
+            run: () => skipTrauerndenParryFromChat(message)
+          });
+        } else {
+          actions.push({ icon: "fa-solid fa-shield", label: "Parade ausführen", run: () => resolveChatParry(message) });
+          actions.push({ icon: "fa-solid fa-skull", label: "Keine Parade – Folgeangriff", run: () => skipTrauerndenParryFromChat(message) });
+        }
+      }
+    } else if (["weaponAttack", "npcAttack"].includes(combatAction.kind) && !combatAction.damageRolled) {
+      if (!combatAction.parryResolved && combatAction.targetActorUuid) {
+        if (combatAction.parryPending) {
+          actions.push({ icon: "fa-solid fa-hourglass-half", label: "Parade wird bereits ausgewürfelt", run: () => ui.notifications.info("Die Parade für diesen Angriff läuft bereits.") });
+        } else {
+          const defender = await fromUuid(combatAction.targetActorUuid);
+          const status = defender ? getTearsParryStatus(defender) : null;
+          if (status && !status.allowed) actions.push({ icon: "fa-solid fa-shield-halved", label: `Parade bereits verbraucht (${status.used}/${status.limit || "∞"})`, run: () => ui.notifications.warn("Das Parade-Kontingent für diese Kampfrunde ist bereits ausgeschöpft.") });
+          else actions.push({ icon: "fa-solid fa-shield", label: "Parade ausführen", run: () => resolveChatParry(message) });
+          actions.push({ icon: "fa-solid fa-forward", label: combatAction.criticalSuccess ? "Keine Parade – kritischen Schaden (×2)" : "Keine Parade – Schaden würfeln", run: async () => { await message.setFlag(SYSTEM_ID, "combatAction.parryResolved", true); await message.setFlag(SYSTEM_ID, "combatAction.parried", false); return rollAttackDamageFromMessage(message); } });
+        }
+      } else if (!combatAction.parried) {
+        actions.push({ icon: combatAction.criticalSuccess ? "fa-solid fa-burst" : "fa-solid fa-dice", label: combatAction.criticalSuccess ? "Kritischen Schaden würfeln (×2)" : "Schaden würfeln", run: () => rollAttackDamageFromMessage(message) });
+      }
+    } else if (combatAction.kind === "grapple") {
+      const victim = await fromUuid(combatAction.targetActorUuid);
+      const zombie = await fromUuid(combatAction.sourceActorUuid);
+      if (victim && (game.user.isGM || victim.isOwner)) actions.push({ icon: "fa-solid fa-hand-fist", label: "Freikämpfen", run: () => attemptGrappleEscape(victim) });
+      const victimBayonet = victim?.items?.find(item => item.type === "weapon" && item.system?.equipped && item.system?.bayonetMounted);
+      if (victim && victimBayonet && (game.user.isGM || victim.isOwner)) actions.push({ icon: "fa-solid fa-khanda", label: `Mit Bajonett befreien (${victimBayonet.name})`, run: () => performBayonetGrappleEscape(victim, zombie) });
+      if (zombie && victim) actions.push({ icon: "fa-solid fa-people-arrows-left-right", label: "Mitspieler retten (+5 Angriff / +4 Schaden)", run: () => chooseOwnedCharacterForRescue(zombie, victim) });
+      if (zombie && victim && (game.user.isGM || zombie.isOwner)) actions.push({ icon: "fa-solid fa-teeth", label: "Bissangriff ausführen", run: () => performTrauerndenBite(zombie, victim) });
     }
   }
 
@@ -418,8 +604,8 @@ function openDamageActionMenu(event, message) {
 
 /**
  * Modern Foundry hook. Attach the right-click listener directly to each
- * rendered damage or magic-use ChatMessage HTMLElement; no deprecated ChatMessage render
- * hook, ChatLog context-option hook, or Foundry ContextMenu instance is used.
+ * rendered damage, magic-use, or T.E.A.R.S. combat-action ChatMessage HTMLElement;
+ * no deprecated ChatMessage render hook or ChatLog context-option hook is used.
  */
 function onRenderChatMessageHTML(message, html) {
   if (!(html instanceof HTMLElement)) return;
@@ -432,7 +618,7 @@ function onRenderChatMessageHTML(message, html) {
   previousController?.abort();
   messageElement.classList.remove("htbah-damage-context-target");
 
-  if (getDamageAmount(message) === null && !getMagicUseData(message)) return;
+  if (getDamageAmount(message) === null && !getMagicUseData(message) && !getCombatAction(message)) return;
 
   messageElement.classList.add("htbah-damage-context-target");
   if (message.id) messageElement.dataset.messageId = message.id;
@@ -442,7 +628,10 @@ function onRenderChatMessageHTML(message, html) {
   messageElement.addEventListener("contextmenu", event => {
     event.preventDefault();
     event.stopPropagation();
-    openDamageActionMenu(event, message);
+    openDamageActionMenu(event, message).catch(error => {
+      console.error("T.E.A.R.S. | Chat-Kontextmenü konnte nicht geöffnet werden.", error);
+      ui.notifications.error("Chat-Aktionsmenü konnte nicht geöffnet werden.");
+    });
   }, { capture: true, signal: controller.signal });
 }
 

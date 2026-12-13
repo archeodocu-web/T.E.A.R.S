@@ -21,6 +21,7 @@ import { registerDamageApplicationContextMenu } from "./helpers/damage-applicati
 import { installTearsCharacterBuilder } from "./apps/character-builder.mjs";
 import { installTearsNPCGeneratorButton } from "./apps/npc-generator.mjs";
 import { initializeTearsCompendiums } from "./apps/compendium-setup.mjs";
+import { installTearsCombatCounter } from "./apps/rules-automation.mjs";
 
 // Register chat context hooks at module load, before the core ChatLog builds
 // its ApplicationV2 context menu during startup.
@@ -48,6 +49,7 @@ var _module$c = /*#__PURE__*/Object.freeze({
 /* -------------------------------------------- */
 
 Hooks.once('init', function () {
+  installTearsCombatCounter();
 
   // Add utility classes to the global game object so that they're more easily
   // accessible in global contexts.

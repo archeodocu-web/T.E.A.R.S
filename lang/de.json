@@ -760,7 +760,12 @@
       "BaseInitiativeOnly": "Ohne ausgewählte Waffe wird nur der Basis-INI-Wert verwendet.",
       "PlaceTokenFirst": "Setze zuerst einen Token dieses Charakters auf die aktuelle Kampfszene.",
       "WeaponTalentRequired": "Trage bei Waffenkategorie den Namen eines vorhandenen T.E.A.R.S.-Waffentalents exakt ein (z. B. „Klingenwaffen“).",
-      "ChooseWeaponTalent": "Waffentalent auswählen"
+      "ChooseWeaponTalent": "Waffentalent auswählen",
+      "WeaponSubcategory": "Waffen-Unterkategorie",
+      "BayonetMounted": "Bajonett aufgesetzt",
+      "BayonetTalent": "Bajonett-Waffentalent",
+      "BayonetAttack": "Talentpunkte Bajonett-Angriff",
+      "BayonetDamage": "Bajonett-Schadensformel"
     },
     "Roll": {
       "TalentProbe": "Talentprobe",
@@ -789,6 +794,10 @@
       "ShowEureka": {
         "Name": "Geistesblitz-Leiste",
         "Hint": "In T.E.A.R.S. nicht verwendet."
+      },
+      "ParriesPerRound": {
+        "Name": "Paraden pro Charakter und Kampfrunde",
+        "Hint": "Optionale Kampagnenregel: Wie oft darf ein Charakter pro Foundry-Kampfrunde parieren? Das Regelwerk überlässt die Parade der Spielleitung und nennt kein festes Kontingent. 0 bedeutet unbegrenzt; Standard ist 1."
       }
     },
     "TalentProbe": "Talentprobe",
@@ -830,6 +839,9 @@
       "ChecksTitle": "3. Proben",
       "ChecksText": "Bei einer normalen Talentprobe würfelst du drei W20 gegen die drei zugeordneten Attribute. Der Talentwert ist ein gemeinsamer Puffer für alle drei Würfe und wird nicht verbraucht.",
       "ManualNote": "Der Charakter-Builder setzt Berufsprofile, die 14 Attributpunkte, Talentgruppenbudgets, das berufstypische +5-Talent, Hobbyboni und Spezifika regelkonform um. Nicht verteilte Talentpunkte können für prä-katastrophale Sonderfähigkeiten verwendet werden. Die Motorrad-Zusatzqualifikation setzt den Autoführerschein voraus."
+    },
+    "Armor": {
+      "CoveredBodyPart": "Geschützter Körperbereich"
     }
   }
 }

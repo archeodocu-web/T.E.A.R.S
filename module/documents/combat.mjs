@@ -13,7 +13,7 @@ export class TearsCombat extends Combat {
       const aKK = Number(a.actor?.system?.attributes?.kk) || 0;
       const bKK = Number(b.actor?.system?.attributes?.kk) || 0;
       if (aKK !== bKK) return bKK - aKK; // Higher Körperkraft acts first on equal INI.
-      return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'de');
+      return 0; // Equal INI and equal KK: rulebook leaves the decision to the GM.
     });
   }
 }
