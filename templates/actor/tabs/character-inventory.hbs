@@ -33,7 +33,7 @@
                     {{#each items}}
                     <li class="item" data-item-id="{{_id}}" data-entry-id="{{_id}}"
                         data-item-name="{{name}}" data-item-sort="{{sort}}" data-ungrouped="all"
-                        data-grouped="{{type}}">
+                        data-grouped="{{type}}" data-equipped="{{#if system.equipped}}true{{else}}false{{/if}}">
 
                         <div class="item-name item-action item-tooltip {{ ctx.rollableClass }}" role="button"
                              data-action="itemAction" data-sub-action="roll" data-item-id="{{_id}}" 

@@ -62,6 +62,12 @@
           </button>
         </div>
       {{/if}}
+      {{#if (eq actor.type "character")}}
+        <button type="button" class="tears-initiative-button" data-action="openTearsRuleTools" title="Regelwerk-Werkzeuge"><i class="fas fa-book-medical"></i><span>Regelwerk</span></button>
+      {{/if}}
+      {{#if isGrappled}}
+        <button type="button" class="tears-initiative-button" data-action="grappleEscape"><i class="fas fa-hand-fist"></i><span>Freikämpfen</span></button>
+      {{/if}}
       <button type="button" class="tears-initiative-button" data-action="rollInitiative">
         <i class="fas fa-dice-d20"></i><span>{{localize "TEARS.Combat.RollInitiative"}}</span>
       </button>
@@ -80,6 +86,7 @@
       <div class="form-group"><label>Beschreibung / Effekt</label><textarea name="system.npc.specialDescription" rows="2">{{system.npc.specialDescription}}</textarea></div>
       <div class="form-group"><label>Bewegung</label><input type="text" name="system.npc.movement" value="{{system.npc.movement}}"></div>
       <div class="form-group"><label>Notizen</label><textarea name="system.npc.notes" rows="2">{{system.npc.notes}}</textarea></div>
+      <div class="tears-npc-rule-actions"><button type="button" data-action="trauerndenAttack"><i class="fas fa-skull"></i> Trauernden-Angriff (Folgeangriff / Handgemenge)</button><button type="button" data-action="trauerndenBite"><i class="fas fa-teeth"></i> Bissangriff / Infektion</button></div>
     </section>
   {{/if}}
 

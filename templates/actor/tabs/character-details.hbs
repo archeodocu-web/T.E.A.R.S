@@ -67,6 +67,22 @@
     </section>
   </div>
 
+  <section class="tears-panel tears-state-panel">
+    <div class="tears-panel-heading"><h3>Zustand nach T.E.A.R.S.</h3><span>Automatisch aus LE / GG</span></div>
+    <div class="tears-state-list">
+      {{#if tearsInfection}}{{#if handCanAmputate}}<span class="tears-state-tag is-danger">Infizierte Hände – Amputation kann die Ausbreitung stoppen</span>{{else}}<span class="tears-state-tag is-danger">Infiziert: {{tearsInfection.location}} – Verwandlung unvermeidlich</span>{{/if}}{{/if}}
+      {{#if tearsStates.exhausted}}<span class="tears-state-tag">Erschöpft · LE unter 50 % (−2 auf Proben)</span>{{/if}}
+      {{#if tearsStates.severelyWounded}}<span class="tears-state-tag is-danger">Schwer verletzt · LE unter 20 (−5; kann nicht selbst aufstehen, benötigt Hilfe)</span>{{/if}}
+      {{#if tearsStates.ongoingFear}}<span class="tears-state-tag">Anhaltende Angst · GG unter 50 %</span>{{/if}}
+      {{#if tearsStates.muffensausen}}<span class="tears-state-tag">Muffensausen · GG unter 40 (−1)</span>{{/if}}
+      {{#if tearsStates.confused}}<span class="tears-state-tag">Verwirrt · GG unter 30 (+2 benötigte Talentpunkte; Selbstverletzung möglich)</span>{{/if}}
+      {{#if tearsStates.paranoia}}<span class="tears-state-tag">Paranoia · GG unter 20 (−3)</span>{{/if}}
+      {{#if tearsStates.panic}}<span class="tears-state-tag is-danger">Panik · GG unter 10 (keine Prüfungen; Bewegung nur mit Gewalt)</span>{{/if}}
+      {{#if tearsStates.madness}}<span class="tears-state-tag is-danger">GG 0 · nicht mehr spielfähig</span>{{/if}}
+      {{#unless tearsStates.exhausted}}{{#unless tearsStates.severelyWounded}}{{#unless tearsStates.ongoingFear}}{{#unless tearsStates.muffensausen}}{{#unless tearsStates.confused}}{{#unless tearsStates.paranoia}}{{#unless tearsStates.panic}}<span class="tears-state-tag is-clear">Keine regeltechnischen Zustandsmali</span>{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}
+    </div>
+    <div class="tears-rule-actions">{{#if handCanAmputate}}<button type="button" data-action="amputateHand"><i class="fas fa-hand-scissors"></i> Infizierte Hand amputieren</button>{{/if}}<button type="button" data-action="openTearsRest"><i class="fas fa-bed"></i> Schlaf / Regeneration</button><button type="button" data-action="openTearsCalm"><i class="fas fa-heart"></i> Beruhigen / Angst lindern</button>{{#if isGM}}<button type="button" data-action="openTearsGMCheck"><i class="fas fa-eye-slash"></i> SL-Probe / Modifikator</button>{{/if}}</div>
+  </section>
   <section class="tears-panel">
     <div class="tears-panel-heading"><h3>{{localize "TEARS.Details.Background"}}</h3></div>
     <div class="tears-character-fields">

@@ -31,24 +31,25 @@
                     {{/each}}
                   </span>
                 {{/if}}
+                {{#if talent.tearsProfessionBonus}}
+                  <small class="tears-hobby-bonus-tag">Berufsgrundwert {{talent.tearsProfessionBonus}}</small>
+                {{/if}}
+                {{#if talent.tearsProfessionVariableBonus}}
+                  <small class="tears-hobby-bonus-tag">+{{talent.tearsProfessionVariableBonus}} freie Berufspunkte</small>
+                {{/if}}
+                {{#if talent.tearsHobbyBonus}}
+                  <small class="tears-hobby-bonus-tag">+{{talent.tearsHobbyBonus}} Hobby</small>
+                {{/if}}
               </div>
               {{#if @root.editable}}
-                <input class="tears-talent-points" type="number" min="0" step="1" name="system.value" data-item-id="{{talent.id}}" value="{{talent.system.value}}" aria-label="{{talent.name}} {{localize 'TEARS.Talents.TP'}}">
+                <input class="tears-talent-points" type="text" inputmode="text" name="system.value" data-dtype="Number" data-item-id="{{talent.id}}" value="{{talent.system.value}}" aria-label="{{talent.name}} {{localize 'TEARS.Talents.TP'}}" placeholder="0" autocomplete="off" spellcheck="false">
               {{else}}
                 <span class="tears-talent-points">{{talent.tearsEffectiveValue}}</span>
-              {{/if}}
-              {{#if talent.tearsProfessionBonus}}
-                <small class="tears-hobby-bonus-tag">Berufsgrundwert {{talent.tearsProfessionBonus}}</small>
-              {{/if}}
-              {{#if talent.tearsProfessionVariableBonus}}
-                <small class="tears-hobby-bonus-tag">+{{talent.tearsProfessionVariableBonus}} freie Berufspunkte</small>
-              {{/if}}
-              {{#if talent.tearsHobbyBonus}}
-                <small class="tears-hobby-bonus-tag">+{{talent.tearsHobbyBonus}} Hobby</small>
               {{/if}}
               {{#if talent.isTearsWeaponTalent}}
                 <span class="tears-talent-status tears-talent-status--weapon"><i class="fas fa-crossed-swords" aria-hidden="true"></i> {{localize "TEARS.Talents.WeaponTalent"}}</span>
               {{else}}
+                <input class="tears-talent-modifier" type="text" inputmode="text" value="0" data-tears-probe-modifier="{{talent.id}}" title="Einmaliger Modifikator für diese Talentprobe (z. B. +3 oder -5)" aria-label="Probenmodifikator {{talent.name}}" placeholder="±0" autocomplete="off">
                 <button type="button" class="tears-roll-button" data-action="itemAction" data-sub-action="roll" data-item-id="{{talent.id}}" title="{{localize 'TEARS.Talents.Roll'}}"><i class="fas fa-dice-d20"></i></button>
               {{/if}}
               {{#if @root.editable}}

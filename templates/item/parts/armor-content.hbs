@@ -6,6 +6,13 @@
     </select>
   </div>
   <div class="form-group">
+    <label>Körperbereich / Schutzstelle:</label>
+    <select name="system.armorLocation">
+      {{selectOptions armorLocations selected=document.system.armorLocation}}
+    </select>
+    <small>Wird automatisch für Handschutz und Kampfsport-Polsterung ausgewertet.</small>
+  </div>
+  <div class="form-group">
     <label>Material:</label>
     <input type="text" name="system.material" value="{{document.system.material}}" placeholder="Armor material" />
   </div>

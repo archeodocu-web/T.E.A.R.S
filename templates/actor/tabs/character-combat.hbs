@@ -53,5 +53,16 @@
       <p class="tears-empty-state">{{localize "TEARS.Combat.NoWeapons"}}</p>
     {{/if}}
   </section>
+  {{#if isGrappled}}
+    <section class="tears-panel tears-grapple-panel">
+      <div class="tears-panel-heading"><h3>Handgemenge</h3><span class="tears-status-pill">Festgehalten</span></div>
+      <p>Alle Proben sind um 5 erschwert. Reine Schusswaffen sind nicht verwendbar. Eine vorab mit Bajonett umgerüstete Schusswaffe kann als Nahkampfwaffe eingesetzt werden.</p>
+      <button type="button" class="tears-primary-action" data-action="grappleEscape"><i class="fas fa-hand-fist"></i> Freikämpfen – Angriff würfeln</button>
+      {{#if grappleBayonetWeaponId}}
+        <button type="button" class="tears-primary-action" data-action="grappleBayonet"><i class="fas fa-khanda"></i> Bajonettstoß würfeln</button>
+      {{/if}}
+    </section>
+  {{/if}}
+  <section class="tears-panel"><div class="tears-panel-heading"><h3>Waffenloser Kampf</h3><span>Regelwerk S. 41</span></div><p>Ohne Waffe: 1W6−2. Mit Ringen: 1W6 + KK/5. Mit Kampfsport: 1W6 + GE/3. Ringen/Kampfsport-TP werden zwischen AT und PA verteilt.</p><button type="button" class="tears-primary-action" data-action="unarmedAttack"><i class="fas fa-hand-fist"></i> Waffenlosen Angriff würfeln</button> <button type="button" class="tears-primary-action" data-action="unarmedParry"><i class="fas fa-shield"></i> Waffenlose Parade würfeln</button> <button type="button" class="tears-primary-action" data-action="helpAllyEscape"><i class="fas fa-people-arrows-left-right"></i> Mitspieler aus Handgemenge befreien</button></section>
   <p class="tears-rule-hint">{{localize "TEARS.Combat.CombatLimitations"}}</p>
 </section>

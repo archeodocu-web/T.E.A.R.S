@@ -20,6 +20,33 @@
         <option value="ranged" {{#if (eq system.attackMode "ranged")}}selected{{/if}}>Distanzkampf</option>
       </select>
     </label>
+    <label class="tears-item-field tears-item-field--wide"><span>Waffenkategorie</span>
+      <select name="system.weaponCategory">
+        <option value="firearm-pistol" {{#if (eq system.weaponCategory "firearm-pistol")}}selected{{/if}}>Schusswaffen – Pistole/Revolver</option>
+        <option value="firearm-rifle" {{#if (eq system.weaponCategory "firearm-rifle")}}selected{{/if}}>Schusswaffen – Gewehr/Büchse</option>
+        <option value="firearm-shotgun" {{#if (eq system.weaponCategory "firearm-shotgun")}}selected{{/if}}>Schusswaffen – Flinte</option>
+        <option value="bow" {{#if (eq system.weaponCategory "bow")}}selected{{/if}}>Bogen</option>
+        <option value="crossbow" {{#if (eq system.weaponCategory "crossbow")}}selected{{/if}}>Armbrust</option>
+        <option value="thrown" {{#if (eq system.weaponCategory "thrown")}}selected{{/if}}>Wurfwaffe</option>
+        <option value="melee-blunt" {{#if (eq system.weaponCategory "melee-blunt")}}selected{{/if}}>Nahkampf – stumpf</option>
+        <option value="melee-edged" {{#if (eq system.weaponCategory "melee-edged")}}selected{{/if}}>Nahkampf – Klinge</option>
+        <option value="melee-pointed" {{#if (eq system.weaponCategory "melee-pointed")}}selected{{/if}}>Nahkampf – spitz</option>
+        <option value="other" {{#if (eq system.weaponCategory "other")}}selected{{/if}}>Sonstige</option>
+      </select>
+      <small>Schusswaffen werden getrennt nach Pistolen, Gewehren und Flinten geführt. Bögen und Armbrüste sind keine Schusswaffen im Sinne der Trauernden-Regel.</small>
+    </label>
+    <div class="tears-item-field tears-item-field--wide tears-bayonet-config">
+      <label class="tears-item-check"><input type="checkbox" name="system.bayonetMounted" {{checked system.bayonetMounted}}> <span>Bajonett aufgesetzt (Schusswaffe kann im Handgemenge als Nahkampfwaffe verwendet werden)</span></label>
+      <label class="tears-item-field"><span>Bajonett-Waffentalent</span>
+        <select name="system.bayonetTalent">
+          <option value="Nahkampfwaffen spitz" {{#if (eq system.bayonetTalent "Nahkampfwaffen spitz")}}selected{{/if}}>Nahkampfwaffen spitz</option>
+          <option value="Klingenwaffen" {{#if (eq system.bayonetTalent "Klingenwaffen")}}selected{{/if}}>Klingenwaffen</option>
+        </select>
+      </label>
+      <label class="tears-item-field"><span>Talentpunkte Bajonett-Angriff (0 = voller Talentwert)</span><input type="number" min="0" step="1" name="system.bayonetAttackValue" value="{{system.bayonetAttackValue}}"></label>
+      <label class="tears-item-field"><span>Schadensformel Bajonett (leer = Waffenformel)</span><input type="text" name="system.bayonetFormula" value="{{system.bayonetFormula}}" placeholder="leer = Waffenformel"></label>
+      <small>Die Regel nennt ein vorab angebrachtes Bajonett als Beispiel für eine für den Nahkampf umgerüstete Schusswaffe. Talentzuordnung und Schaden bleiben bearbeitbar, da das Regelwerk hierfür keinen eigenen festen Bajonettwert vorgibt.</small>
+    </div>
     <label class="tears-item-field"><span>Schadensformel</span>
       <input type="text" name="system.formula" value="{{system.formula}}" placeholder="z. B. 1W6+2">
     </label>
@@ -33,8 +60,16 @@
       <input type="number" step="1" name="system.initiativeModifier" value="{{system.initiativeModifier}}">
     </label>
     <label class="tears-item-field"><span>Reichweite</span>
-      <input type="text" name="system.range" value="{{system.range}}" placeholder="z. B. Nahkampf / 20 m">
+      <input type="text" name="system.range" value="{{system.range}}" placeholder="z. B. 5–100 m">
     </label>
+    {{#if (eq system.attackMode "ranged")}}
+      <div class="tears-item-field tears-item-field--wide"><strong>Distanzklassen (T.E.A.R.S. S. 41)</strong><small>Die Klassen werden als absteigende Treppe geführt. Die Vorlage ist ein editierbarer Startvorschlag, keine feste Waffenreichweite.</small><select data-tears-distance-preset><option value="auto">Automatisch aus dem Waffentalentwert verteilen</option><option value="standard">Beispielverteilung 5 / 4 / 3 / 2 / 1</option><option value="custom">Eigene Verteilung</option></select></div>
+      <label class="tears-item-field"><span>5 m</span><input type="number" min="0" name="system.distance5m" value="{{system.distance5m}}"></label>
+      <label class="tears-item-field"><span>10 m</span><input type="number" min="0" name="system.distance10m" value="{{system.distance10m}}"></label>
+      <label class="tears-item-field"><span>25 m</span><input type="number" min="0" name="system.distance25m" value="{{system.distance25m}}"></label>
+      <label class="tears-item-field"><span>50 m</span><input type="number" min="0" name="system.distance50m" value="{{system.distance50m}}"></label>
+      <label class="tears-item-field"><span>100 m</span><input type="number" min="0" name="system.distance100m" value="{{system.distance100m}}"></label>
+    {{/if}}
     <label class="tears-item-field"><span>Anzahl</span>
       <input type="number" min="0" step="1" name="system.quantity" value="{{system.quantity}}">
     </label>
