@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Beinschutz">
+  <path fill="currentColor" fill-rule="evenodd" d="M9 5h19l2 17-3 8 4 22-4 7H8l3-9-3-20 1-25zm27 0h19l1 25-3 20 3 9H37l-4-7 4-22-3-8z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 12h13M39 12h13M11 45l15 2m12-2l15 2M17 22l7 7-5 8m28-15l-7 7 5 8"/>
+</svg>

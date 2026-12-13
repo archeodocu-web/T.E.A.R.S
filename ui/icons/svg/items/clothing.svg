@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Allgemeine Kleidung">
+  <path fill="currentColor" fill-rule="evenodd" d="M22 6l10 6 10-6 15 9-8 16-8-4v31H13V27l-8 4-8-16z" transform="translate(6 0)"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M26 8l6 8 6-8M32 17v36M18 27l-7 4m42-4l-7 4"/>
+</svg>
