@@ -8127,3 +8127,697 @@ item-list-controls search .filter-control:hover:not(.disabled),
     width: 68px !important; height: 68px !important; min-width: 68px !important; min-height: 68px !important;
   }
 }
+
+
+/* T.E.A.R.S. rulebook automation controls */
+.tears-state-list{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}.tears-state-tag{display:inline-flex;padding:.28rem .55rem;border-radius:999px;background:rgba(150,120,70,.14);border:1px solid rgba(150,120,70,.35);font-size:.78rem}.tears-state-tag.is-danger{background:rgba(160,45,35,.12);border-color:rgba(160,45,35,.45)}.tears-state-tag.is-clear{background:rgba(60,130,80,.12);border-color:rgba(60,130,80,.35)}.tears-rule-actions,.tears-npc-rule-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}.tears-rule-actions button,.tears-npc-rule-actions button{border:1px solid var(--color-border-light-2);border-radius:7px;padding:.45rem .7rem;background:var(--button-background-color);cursor:pointer}.tears-combat-counter{padding:.5rem .65rem;margin:.35rem .5rem;border:1px solid var(--color-border-light-2);border-radius:7px;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.tears-counter-due{flex-basis:100%;font-size:.82rem}
+
+/* T.E.A.R.S. critical combat results in chat cards. */
+.tears-critical-callout {
+  margin: 0.65rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #a34a35;
+  border-left: 4px solid #b6422e;
+  border-radius: 0.45rem;
+  background: rgba(166, 57, 39, 0.12);
+  color: #8f2f24;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+}
+.tears-critical-callout.is-failure {
+  border-color: #6f6870;
+  border-left-color: #6f6870;
+  background: rgba(80, 72, 84, 0.12);
+  color: #554d58;
+}
+
+
+/* T.E.A.R.S. 0.1.23 – clear equipment states and aligned talent dice. */
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="weapon"][data-equipped="true"],
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="armor"][data-equipped="true"] {
+  background: #dff0df !important;
+  border: 1px solid #6fa477 !important;
+  box-shadow: inset 4px 0 0 #39824b, 0 1px 3px rgba(37, 91, 48, .10) !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="weapon"][data-equipped="true"] .item-name .title,
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="armor"][data-equipped="true"] .item-name .title {
+  color: #174b28 !important;
+  font-weight: 800 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="weapon"][data-equipped="true"] .item-controls a,
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="armor"][data-equipped="true"] .item-controls a {
+  color: #216d37 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="weapon"][data-equipped="false"],
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="armor"][data-equipped="false"] {
+  background: #fffefb !important;
+  border: 1px solid #e1e9dd !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+.tears.sheet.actor.character .tears-talent-dice-preview {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  width: 100% !important;
+  max-width: 286px !important;
+  min-width: 0 !important;
+}
+.tears.sheet.actor.character .tears-talent-die-chip {
+  display: grid !important;
+  grid-template-columns: auto auto auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  min-height: 23px !important;
+  padding: 3px 4px !important;
+  white-space: nowrap !important;
+}
+.tears.sheet.actor.character .tears-talent-die-chip i { flex: 0 0 auto !important; }
+.tears.sheet.actor.character .tears-talent-die-chip b,
+.tears.sheet.actor.character .tears-talent-die-chip strong { min-width: 0 !important; white-space: nowrap !important; }
+.tears.sheet.actor.character .tears-talent-row {
+  grid-template-columns: minmax(0, 1fr) 48px 48px 32px 32px !important;
+}
+.tears.sheet.actor.character .tears-talent-modifier {
+  width: 46px !important;
+  min-width: 0 !important;
+  height: 29px !important;
+  padding: 3px 4px !important;
+  border: 1px solid #c5d3bf !important;
+  border-radius: 8px !important;
+  background: #fffef9 !important;
+  color: #244b32 !important;
+  text-align: center !important;
+  font: 700 .72rem "Roboto", sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.tears.sheet.actor.character .tears-talent-modifier:focus {
+  border-color: #4a8958 !important;
+  outline: 2px solid rgba(74,137,88,.18) !important;
+}
+.tears.sheet.actor.character .tears-talent-modifier::placeholder { color: #758477 !important; opacity: 1 !important; }
+
+/* Regeneration dialog: prevent compressed inline checkboxes and overflowing labels. */
+.app.window-app.dialog .tears-rest-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.app.window-app.dialog .tears-rest-form h3,
+.app.window-app.dialog .tears-rest-form > p { grid-column: 1 / -1 !important; margin: 0 !important; }
+.app.window-app.dialog .tears-rest-form fieldset {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 11px 12px !important;
+  border: 1px solid #cbd9c5 !important;
+  border-radius: 11px !important;
+  background: #f7faf4 !important;
+}
+.app.window-app.dialog .tears-rest-form fieldset legend { padding: 0 5px !important; color: #285038 !important; font-weight: 800 !important; }
+.app.window-app.dialog .tears-rest-form fieldset label {
+  display: grid !important;
+  grid-template-columns: 18px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  color: #24352a !important;
+  font-size: .82rem !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+}
+.app.window-app.dialog .tears-rest-form input[type="checkbox"] { justify-self: center !important; margin: 0 !important; }
+@media (max-width: 680px) {
+  .app.window-app.dialog .tears-rest-form { grid-template-columns: 1fr !important; }
+  .app.window-app.dialog .tears-rest-form h3,
+  .app.window-app.dialog .tears-rest-form > p { grid-column: 1 !important; }
+  .tears.sheet.actor.character .tears-talent-dice-preview { max-width: 100% !important; }
+}
+
+.app.window-app.dialog .tears-calm-form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+.app.window-app.dialog .tears-calm-form label { margin: 0 !important; color: #285038 !important; font-weight: 700 !important; }
+.app.window-app.dialog .tears-calm-form select { width: 100% !important; min-width: 0 !important; min-height: 36px !important; }
+/* Keep the three W20 results in a single consistent row in Chat cards. */
+.tears-roll-card__rows { display: flex !important; flex-direction: column !important; gap: 0 !important; width: 100% !important; min-width: 0 !important; }
+.tears-roll-row { display: grid !important; grid-template-columns: 22px 50px minmax(0, 1fr) 34px !important; align-items: center !important; gap: 8px !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+.tears-roll-row > * { min-width: 0 !important; }
+.tears-roll-dieface { width: 44px !important; height: 44px !important; box-sizing: border-box !important; }
+.tears-roll-deficit { text-align: center !important; white-space: nowrap !important; }
+
+.tears.sheet.actor.character .tears-talent-name .tears-hobby-bonus-tag {
+  display: inline-flex !important;
+  align-self: flex-start !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  white-space: normal !important;
+}
+
+
+/* T.E.A.R.S. 0.1.24 — dice hover feedback and fixed talent-row alignment. */
+.tears.sheet.actor.character .tears-talent-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 48px 46px 36px 36px !important;
+  align-items: center !important;
+  column-gap: 8px !important;
+  row-gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.tears.sheet.actor.character .tears-talent-row > * {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  justify-self: stretch;
+}
+.tears.sheet.actor.character .tears-talent-name {
+  grid-column: 1 !important;
+  min-width: 0 !important;
+  align-self: center !important;
+}
+.tears.sheet.actor.character .tears-talent-points {
+  grid-column: 2 !important;
+  width: 100% !important;
+  text-align: center !important;
+  justify-self: center !important;
+}
+.tears.sheet.actor.character .tears-talent-modifier {
+  grid-column: 3 !important;
+  width: 46px !important;
+  justify-self: center !important;
+}
+.tears.sheet.actor.character .tears-talent-row .tears-roll-button {
+  grid-column: 4 !important;
+  justify-self: center !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+}
+.tears.sheet.actor.character .tears-talent-row .tears-edit-button {
+  grid-column: 5 !important;
+  justify-self: center !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+}
+.tears.sheet.actor.character .tears-talent-status--weapon {
+  grid-column: 3 / span 2 !important;
+  justify-self: start !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.tears.sheet.actor.character .tears-talent-dice-preview {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 100% !important;
+  max-width: 286px !important;
+  min-width: 0 !important;
+}
+.tears.sheet.actor.character .tears-talent-die-chip {
+  display: grid !important;
+  grid-template-columns: 11px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  padding: 3px 4px !important;
+  box-sizing: border-box !important;
+  white-space: nowrap !important;
+}
+
+/* The actual roll control glows when hovered and has an equally clear keyboard focus. */
+.tears.sheet.actor.character .tears-roll-button {
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid #91ad91 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, #edf5e9, #dcebd8) !important;
+  color: #285238 !important;
+  box-shadow: 0 1px 3px rgba(24, 67, 37, .12) !important;
+  cursor: pointer !important;
+  transition:
+    transform 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease !important;
+}
+.tears.sheet.actor.character .tears-roll-button:hover {
+  transform: translateY(-2px) scale(1.07) !important;
+  border-color: #3d8952 !important;
+  background: linear-gradient(145deg, #d9f0d7, #bfe0bf) !important;
+  color: #123d24 !important;
+  box-shadow:
+    0 0 0 3px rgba(78, 145, 86, .18),
+    0 0 14px rgba(62, 145, 77, .48),
+    0 3px 7px rgba(27, 74, 39, .2) !important;
+  filter: saturate(1.12) !important;
+  z-index: 2 !important;
+}
+.tears.sheet.actor.character .tears-roll-button:hover i {
+  transform: rotate(-8deg) scale(1.16) !important;
+  color: #0e5428 !important;
+  filter: drop-shadow(0 0 4px rgba(42, 133, 63, .65)) !important;
+}
+.tears.sheet.actor.character .tears-roll-button:active {
+  transform: translateY(0) scale(.96) !important;
+  box-shadow: 0 0 0 2px rgba(78, 145, 86, .22), inset 0 2px 4px rgba(20, 64, 32, .2) !important;
+}
+.tears.sheet.actor.character .tears-roll-button:focus-visible {
+  outline: 3px solid rgba(47, 127, 66, .55) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(78, 145, 86, .18) !important;
+}
+/* Attribute die chips are previews, not buttons, but get a subtle visual response too. */
+.tears.sheet.actor.character .tears-talent-die-chip {
+  transition: border-color 130ms ease, background 130ms ease, box-shadow 130ms ease !important;
+}
+.tears.sheet.actor.character .tears-talent-die-chip:hover {
+  border-color: #7daa7e !important;
+  background: #e2f0dd !important;
+  box-shadow: 0 0 0 2px rgba(84, 145, 89, .12), 0 0 9px rgba(78, 145, 86, .25) !important;
+}
+@media (max-width: 760px) {
+  .tears.sheet.actor.character .tears-talent-row {
+    grid-template-columns: minmax(0, 1fr) 42px 42px 34px 32px !important;
+    column-gap: 5px !important;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+  .tears.sheet.actor.character .tears-talent-modifier {
+    width: 40px !important;
+    font-size: .68rem !important;
+  }
+  .tears.sheet.actor.character .tears-talent-dice-preview {
+    max-width: 100% !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tears.sheet.actor.character .tears-roll-button,
+  .tears.sheet.actor.character .tears-roll-button i,
+  .tears.sheet.actor.character .tears-talent-die-chip {
+    transition: none !important;
+  }
+  .tears.sheet.actor.character .tears-roll-button:hover {
+    transform: none !important;
+  }
+}
+
+/* T.E.A.R.S. 0.1.25 — long generic inventory-item labels must wrap inside their row. */
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] {
+  align-items: start !important;
+  min-height: 48px !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .item-name {
+  display: flex !important;
+  align-items: flex-start !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .item-name .item-image {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  object-fit: contain !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .name-stacked {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .name-stacked .title,
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .name-stacked .subtitle {
+  display: block !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  text-overflow: clip !important;
+  line-height: 1.25 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .item-quantity,
+.tears.sheet.actor.character .items-section .item-list > .item[data-grouped="item"] .item-controls {
+  align-self: center !important;
+}
+
+/* The combat tracker shows both Foundry's automatic round and T.E.A.R.S. parry use. */
+.tears-combat-counter { display:flex !important; flex-direction:column !important; gap:7px !important; }
+.tears-combat-counter .tears-counter-head,
+.tears-combat-counter .tears-counter-controls { display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:8px 12px !important; }
+.tears-combat-counter .tears-counter-head { justify-content:space-between !important; }
+.tears-combat-counter .tears-counter-head strong { font-size:.8rem !important; }
+.tears-combat-counter .tears-parry-usage { flex-basis:100% !important; color:var(--color-text-secondary,#687469) !important; font-size:.72rem !important; line-height:1.35 !important; overflow-wrap:anywhere !important; }
+.tears-combat-counter .tears-counter-controls button { min-height:27px !important; padding:3px 8px !important; }
+
+
+/* T.E.A.R.S. 0.1.25 — generic inventory item labels fit their cards. */
+.tears.sheet.actor.character .items-section .item-list > .item {
+  grid-template-columns: minmax(0, 1fr) 92px 66px !important;
+  min-width: 0 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-name {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-name > img {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  object-fit: contain !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .title,
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .subtitle {
+  display: block !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  text-overflow: clip !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .title {
+  font-size: clamp(.68rem, .78vw, .84rem) !important;
+  line-height: 1.22 !important;
+  font-weight: 700 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .subtitle {
+  margin-top: 2px !important;
+  font-size: clamp(.58rem, .66vw, .7rem) !important;
+  line-height: 1.2 !important;
+  opacity: .8 !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-quantity,
+.tears.sheet.actor.character .items-section .item-list > .item .item-controls {
+  min-width: 0 !important;
+  justify-self: stretch !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-controls {
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+@media (max-width: 760px) {
+  .tears.sheet.actor.character .items-section .item-list > .item {
+    grid-template-columns: minmax(0, 1fr) 70px 54px !important;
+    gap: 5px !important;
+  }
+  .tears.sheet.actor.character .items-section .item-list > .item .name-stacked .title {
+    font-size: .68rem !important;
+  }
+}
+
+
+/* T.E.A.R.S. 0.1.26 — readable, consistent inventory icon-picker tiles. */
+.tears.htbah-item-create-dialog {
+  width: min(820px, 94vw) !important;
+  max-width: 94vw !important;
+}
+.tears.htbah-item-create-dialog .window-content {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+.tears.htbah-item-create-dialog .htbah-create-item {
+  min-width: 0 !important;
+  width: 100% !important;
+  gap: .75rem !important;
+}
+.tears.htbah-item-create-dialog .htbah-create-icons { min-width: 0 !important; }
+.tears.htbah-item-create-dialog .htbah-icon-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
+  grid-auto-rows: minmax(104px, auto) !important;
+  align-content: start !important;
+  align-items: stretch !important;
+  gap: .55rem !important;
+  width: 100% !important;
+  max-height: min(360px, 42vh) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: .35rem !important;
+  box-sizing: border-box !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: .4rem !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 104px !important;
+  height: 100% !important;
+  padding: .55rem .4rem !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-align: center !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice img {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice span {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 2.4em !important;
+  max-height: none !important;
+  padding: 0 .05rem !important;
+  font-size: .76rem !important;
+  line-height: 1.22 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  hyphens: auto !important;
+  overflow: visible !important;
+}
+.tears.htbah-item-create-dialog .htbah-create-category-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: .5rem !important;
+}
+.tears.htbah-item-create-dialog .htbah-create-category {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  height: auto !important;
+  padding: .5rem .4rem !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+}
+@media (max-width: 700px) {
+  .tears.htbah-item-create-dialog .htbah-icon-grid {
+    grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)) !important;
+  }
+  .tears.htbah-item-create-dialog .htbah-create-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .tears.htbah-item-create-dialog .htbah-icon-choice span { font-size: .72rem !important; }
+}
+
+
+/* T.E.A.R.S. 0.1.27 — inventory labels and numeric fields stay within their windows. */
+.tears.htbah-item-create-dialog,
+.tears.dialog.htbah-item-create-dialog {
+  width: min(900px, calc(100vw - 32px)) !important;
+  min-width: min(640px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
+  box-sizing: border-box !important;
+}
+.tears.htbah-item-create-dialog .window-content,
+.tears.dialog.htbah-item-create-dialog .window-content,
+.tears.htbah-item-create-dialog form.htbah-create-item {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(112px, auto) !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: min(44vh, 390px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 6px !important;
+  box-sizing: border-box !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 112px !important;
+  height: auto !important;
+  padding: 9px 7px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice img {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  object-fit: contain !important;
+}
+.tears.htbah-item-create-dialog .htbah-icon-choice span {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-size: .78rem !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: auto !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+}
+.tears.sheet.actor.character .tears-talent-row {
+  grid-template-columns: minmax(0, 1fr) 64px 76px 36px 36px !important;
+  min-width: 0 !important;
+}
+.tears.sheet.actor.character .tears-talent-points,
+.tears.sheet.actor.character input.tears-talent-points {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  padding: 3px 4px !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.tears.sheet.actor.character input.tears-talent-modifier {
+  width: 72px !important;
+  min-width: 72px !important;
+  max-width: 72px !important;
+  padding: 3px 4px !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 82px 62px !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-name,
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked,
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .title,
+.tears.sheet.actor.character .items-section .item-list > .item .name-stacked .subtitle {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-quantity {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.tears.sheet.actor.character .items-section .item-list > .item .item-quantity input {
+  flex: 1 1 36px !important;
+  width: 36px !important;
+  min-width: 0 !important;
+  max-width: 44px !important;
+  padding: 2px 3px !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 760px) {
+  .tears.htbah-item-create-dialog .htbah-icon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .tears.sheet.actor.character .tears-talent-row {
+    grid-template-columns: minmax(0, 1fr) 56px 64px 32px 32px !important;
+    column-gap: 4px !important;
+  }
+  .tears.sheet.actor.character .tears-talent-points,
+  .tears.sheet.actor.character input.tears-talent-points {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+  }
+  .tears.sheet.actor.character input.tears-talent-modifier {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+  .tears.sheet.actor.character .items-section .item-list > .item {
+    grid-template-columns: minmax(0, 1fr) 72px 54px !important;
+    gap: 4px !important;
+    padding: 5px !important;
+  }
+}
