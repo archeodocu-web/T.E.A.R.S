@@ -285,8 +285,8 @@
   "HTBAH.Settings.ShowEureka.Hint": "Bestimmt ob Geistesblitz-Punkt-Felder auf Charakterbögen angezeigt werden. Wenn deaktiviert, werden Geistesblitz-Mechaniken für alle Charaktere ausgeblendet.",
   "HTBAH.EurekaCurrentTooltip": "Aktuelle Geistesblitz-Punkte - spezielle Punkte für Würfelwiederholungen und Boni",
   "HTBAH.EurekaMaxTooltip": "Maximale Geistesblitz-Punkte die angesammelt werden können",
-  "HTBAH.CompactModeOn": "Kompakt-Modus: An - Klicken zum Erweitern",
-  "HTBAH.CompactModeOff": "Kompakt-Modus: Aus - Klicken um nur Kopfzeile zu zeigen",
+  "HTBAH.CompactModeOn": "Kompakte Abstände aktiv – klicken für die normale Ansicht",
+  "HTBAH.CompactModeOff": "Normale Ansicht – klicken für kompakte Abstände",
   "HTBAH": {
     "ItemIcon": "Item icon"
   },
@@ -669,7 +669,7 @@
       "PointBudget": "Punktebudget",
       "PointsRemaining": "TP frei",
       "OverBudget": "Punktebudget überschritten",
-      "PointBudgetNote": "Je Talentgruppe gibt es 10 Grund-TP plus die Berufsboni und 5 frei zugeordnete Berufspunkte. Ein berufstypisches Talent erhält einen Grundwert von 5; die Hobbys geben +5 bzw. +3 auf passende Talente. Positive Spezifika kosten Talentpunkte aus derselben Rubrik; negative Spezifika wenden den gedruckten Malus auf ihre Rubrik an. Waffentalente kosten 2 TP je Talentwertpunkt.",
+      "PointBudgetNote": "Je Talentgruppe gibt es 10 Grund-TP plus die Berufsboni und 5 frei zugeordnete Berufspunkte. Ein berufstypisches Talent erhält einen Grundwert von 5; die Hobbys geben +5 bzw. +3 auf passende Talente. Positive Spezifika kosten Talentpunkte aus derselben Rubrik; der Berufsnachteil bringt TP. Der erste Hobbynachteil bringt keine TP. Waffentalente kosten 2 TP je Talentwertpunkt.",
       "WeaponTalent": "Waffentalent",
       "WeaponTalentInfo": "Über eine zugeordnete Waffe; keine normale Drei-W20-Probe"
     },

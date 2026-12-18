@@ -1,0 +1,456 @@
+/* Local type and paper for the dossier, creation wizard and bestiary. */
+@font-face{font-family:TEText;src:url(../assets/field/source-sans-3-latin-400-normal.woff2)}
+@font-face{font-family:TEText;font-weight:600 900;src:url(../assets/field/source-sans-3-latin-600-normal.woff2)}
+@font-face{font-family:TEHead;font-weight:100 900;src:url(../assets/field/oswald-latin-600-normal.woff2)}
+@font-face{font-family:TENote;font-weight:100 900;src:url(../assets/field/caveat-latin-700-normal.woff2)}
+:is(.dossier,.outbreak,.tears-builder-form){
+ --ink:#242924;--red:#922e32;--rule:#ada28a;--faded:#5d5a50;--mint:#29655b;--gold:#e5b448;
+ --paper:url(../assets/field/grain.svg),linear-gradient(99deg,#eae0ca,#f9f3e5 44%,#f0e7d4);
+ color:var(--ink)!important;font:16px/1.26 TEText,sans-serif!important;
+ background:var(--paper)!important;text-shadow:none!important;
+}
+:is(.dossier,.outbreak,.tears-builder-form) *{box-sizing:border-box}
+.tears.sheet.actor.character .window-content{padding:0!important;border-radius:0!important}
+.tears.sheet.actor.character form.tears-sheet.dossier{
+ display:grid!important;grid-template-columns:clamp(210px,23%,276px) minmax(0,1fr)!important;container:sheet / inline-size;border-radius:0!important;box-shadow:none!important;
+}
+.dossier :is(.fd-rail,.fd-main),.outbreak{min-block-size:0;min-width:0}
+.dossier .fd-rail{display:flex;flex-direction:column;align-items:stretch;gap:15px;overflow:auto;scrollbar-width:thin;padding:15px 19px 22px;
+ background:url(../assets/field/grain.svg),linear-gradient(92deg,#cbb998,#e4d7b9 88%,#cab895);border-right:1px solid #968464;box-shadow:2px 0 7px #30240826;z-index:1}
+.dossier .fd-brand,.out-head img{display:block;width:145px;height:56px;object-fit:contain;mix-blend-mode:multiply;margin:0 auto;border:0;border-radius:0}
+.dossier .fd-photo{position:relative;margin:7px 3px 0;transform:rotate(-2.8deg);border:7px solid #fff9eb;border-bottom-width:15px;box-shadow:1px 3px 6px #40271a59;background:#ebdfc6;flex:1 1 270px;min-height:145px;max-height:345px}
+.fd-photo:before,.out-portrait:before{content:"";position:absolute;z-index:1;left:25%;width:48%;top:-12px;height:24px;transform:rotate(6deg);background:#d3bc7dc9;clip-path:polygon(0 0,100% 1%,98% 20%,100% 47%,99% 65%,100% 99%,0 100%,2% 74%,0 48%,2% 29%);pointer-events:none}
+.dossier .fd-photo img{border:0;border-radius:0;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+.dossier .fd-photo button{position:absolute;bottom:0;right:0;width:auto;background:#20261dec;color:white;padding:6px;border:0}
+.dossier .fd-id{text-align:center;overflow-wrap:anywhere}
+.dossier .fd-id h1,.dossier .fd-id input{color:var(--ink)!important;font:28px/1.1 TEHead!important;text-transform:uppercase;text-align:center;margin:0;border:0;text-shadow:none;height:auto}
+.dossier .fd-id span{font:23px/1.2 TENote;color:#713331}
+.dossier .fd-readings{display:grid;gap:10px}
+.dossier .fd-gauge{--tone:var(--red)}
+.dossier .fd-gauge.fd-mental{--tone:var(--mint)}
+.dossier .fd-gauge label{display:flex;align-items:center;gap:6px;font:16px TEText;color:var(--ink);white-space:nowrap}
+.dossier .fd-gauge label i{color:var(--tone)}
+.dossier .fd-gauge :is(input,b){margin-left:auto;font:20px TEHead!important;color:var(--ink)!important}
+.dossier .fd-gauge input{width:53px;height:32px;text-align:center;padding:0 2px}
+.fd-gauge>div{height:9px;background:#a693735c;position:relative;margin-top:3px}
+.fd-gauge>div i{display:block;height:100%;background:var(--tone);max-width:100%}
+.fd-gauge>div:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#ddceaf calc(10% - 2px) 10%)}
+.fd-rail-actions{display:grid;gap:7px;margin-top:auto}
+.dossier .fd-main{display:flex;flex-direction:column;container:page / inline-size}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;background:#242925!important;padding:0!important;gap:0!important;border:none!important;min-height:54px!important;flex:0 0 auto!important;box-shadow:none!important;border-radius:0!important}
+.tears.sheet.actor.character .dossier.npc nav.tabs.tears-tabs.fd-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav>.item{position:relative!important;min-width:0!important;width:100%!important;height:100%!important;padding:9px 2px!important;margin:0!important;gap:7px!important;transform:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-shadow:none!important;color:#f5efdf!important;display:flex!important;justify-content:center!important;align-items:center!important}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav>.item :is(i,span){color:inherit!important;font-size:15px!important}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav>.item span{font:600 16px TEText!important;letter-spacing:0!important;text-transform:none!important}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav>.item:hover{background:#43483e!important}
+.tears.sheet.actor.character .dossier nav.tabs.tears-tabs.fd-nav>.item.active{color:#261f19!important;background:var(--gold)!important}
+.tears.sheet.actor.character .dossier .tears-sheet-body,.tears.sheet.actor.character .dossier .tears-tab-body.fd-pages,.tears.sheet.actor.character .dossier .fd-pages>.tab{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.dossier .fd-page{padding:22px 26px 26px;display:grid;align-content:start;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.fd-heading,.out-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dossier .fd-heading{margin-top:5px;border-bottom:1px solid #857c66;padding-bottom:6px}
+.dossier .fd-heading:first-child{margin-top:0}
+.dossier .fd-heading :is(h2,h3),.outbreak h3,.out-head h2{color:var(--ink)!important;font:23px/1.25 TEHead,sans-serif!important;letter-spacing:.02em!important;margin:0!important;border:0!important;text-transform:uppercase;text-shadow:none!important;position:relative}
+.dossier .fd-heading h2{font-size:29px!important}
+.fd-heading>span{font:600 14px TEText;color:var(--faded);margin-left:auto}
+.fd-heading h3:before{content:"";background:#922e32;display:inline-block;width:5px;height:19px;margin-right:8px;transform:skewX(-11deg)}
+.fd-attributes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.fd-trait{display:flex;flex-direction:column;align-items:center;border:1px solid #baaf99;border-bottom:3px solid #86795f;background:#fffdf35c;min-width:0;padding:7px 2px}
+.fd-trait:has(button:hover){border-color:var(--red);background:#fdf3d5}
+.dossier .fd-trait button{display:flex;align-items:center;justify-content:space-between;flex-direction:column;position:relative;min-height:64px;width:100%;background:none!important;box-shadow:none!important;border:0!important;color:var(--ink)!important;padding:0;height:auto;gap:0}
+.fd-trait button span{font:17px TEHead;letter-spacing:.06em;color:var(--red)}
+.fd-trait button b{font:35px/1.2 TEHead}
+.fd-trait i{position:absolute;top:3px;right:6px;font-size:13px;color:#877961}
+.fd-trait button:hover i,.fd-trait button:focus-visible i{color:var(--red);filter:drop-shadow(0 0 4px #f4ad37);transform:scale(1.2)}
+.dossier .fd-trait input{width:75%;text-align:center;height:36px;font:24px TEHead!important}
+.fd-trait:has(input) button{min-height:25px}
+.fd-trait small{font:600 14px/1.1 TEText;text-align:center;color:#524b40;margin-top:6px;max-width:100%;overflow-wrap:anywhere}
+.fd-stats,.fd-sequence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#ded3b963;padding:11px 0}
+.fd-stats>span,.fd-sequence>span{display:flex;align-items:center;padding:0 14px;gap:9px;color:var(--ink);font:600 16px TEText}
+.fd-stats>span+span,.fd-sequence>span+span{border-left:1px dashed #a2957f}
+.fd-stats i{color:#766951}.fd-stats b{margin-left:auto;font:23px TEHead}
+.fd-sequence b{font:26px TEHead;color:var(--red)}
+.fd-states,.fd-actions,.fd-npc-buttons,.fd-danger{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.fd-tag{display:inline-block;border:1.5px solid currentColor;color:#84422c;transform:rotate(-1deg);padding:3px 10px;font:15px TEHead;text-transform:uppercase;letter-spacing:.04em}
+.fd-tag.is-clear{color:var(--mint)}.fd-tag.is-danger{color:#8f2325}
+.dossier .fd-action,.dossier .fd-actions button,.outbreak button,.dossier .fd-danger button{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;padding:8px 12px!important;font:600 15px/1.2 TEText!important;min-height:36px;height:auto!important;white-space:normal!important;text-align:center;flex:1 1 auto;color:#fff9ed!important;background:#292e28!important;border:1px solid #292e28!important;border-radius:2px!important;box-shadow:none!important;text-shadow:none!important;cursor:pointer;width:auto}
+.dossier .fd-action.ghost,.dossier .fd-actions button,.outbreak button{color:var(--ink)!important;background:#fff9e885!important;border-color:#968870!important}
+.dossier .fd-action.blood,.dossier .fd-danger{background:#862830!important;color:white!important}
+.dossier .fd-danger{padding:10px 24px;font-size:15px;flex:none}
+.dossier .fd-danger div{margin-right:auto}.dossier .fd-danger button{flex:none}
+.dossier .fd-action:hover,.dossier .fd-actions button:hover,.outbreak button:hover,.dossier .fd-danger button:hover{background:var(--gold)!important;color:var(--ink)!important}
+.fd-fields,.fd-npc-edit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}
+.fd-fields>*,.fd-npc-edit>label{display:flex;flex-direction:column;color:var(--faded);font:600 14px TEText;overflow-wrap:anywhere}
+.fd-fields label>span,.fd-fields strong,.fd-profile>div{font:600 17px TEText;color:var(--ink)}
+.fd-fields small{font:600 14px TEText}.fd-profile span+span{margin-left:7px}
+.fd-fields>*{border-bottom:1px dotted var(--rule);padding-bottom:4px}
+.fd-guide{font:15px TEText;color:var(--faded);margin:7px 0}
+.fd-guide summary{cursor:pointer;font-weight:600}
+.fd-npc-edit{padding:10px 0}.fd-npc-edit label:has(textarea){grid-column:1/-1}
+.dossier .fd-page :is(input,textarea,select),.dossier .fd-rail input,.outbreak :is(input,select){background:#fffcf19e!important;border:1px solid var(--rule)!important;border-radius:2px!important;color:var(--ink)!important;max-width:100%;min-width:0}
+@container page (max-width:740px){
+ .fd-attributes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fd-stats,.fd-fields,.fd-sequence{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fd-nav button{flex-direction:column;gap:0!important}
+ .dossier .fd-page{padding:16px}
+}
+@container page (max-width:530px){
+ .tears.sheet.actor.character .dossier:not(.npc) nav.tabs.tears-tabs.fd-nav{grid-template-columns:repeat(3,1fr)!important}
+ .fd-nav button{flex-direction:row}.fd-nav button i{display:none}
+ .fd-stats>span,.fd-sequence>span{padding:0 5px;font-size:14px}
+ .fd-stats i{display:none}
+ .dossier .fd-page{padding:12px}
+ .fd-trait i{display:none}
+}
+@container sheet (max-width:690px){
+ .dossier .fd-rail{grid-column:1/-1;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 14px;max-height:168px;padding:10px 15px}
+ .dossier .fd-rail .fd-brand{display:none}
+ .dossier .fd-main{grid-column:1/-1;min-height:0}
+ .dossier .fd-photo{grid-row:1/4;max-height:120px;min-height:95px;border-width:3px}
+ .dossier .fd-id{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .dossier .fd-id h1{font-size:19px!important}.dossier .fd-id span{font-size:17px}
+ .dossier .fd-readings{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:3px 9px}
+ .dossier .fd-gauge label{font-size:14px}.dossier .fd-gauge>div{height:4px}
+ .fd-rail-actions{display:flex;flex-wrap:wrap}.dossier .fd-rail .fd-action{font-size:13px!important;padding:5px!important;min-height:26px}
+}
+.tears.sheet.actor.character .window-content:has(form.dossier){container-type:inline-size}
+@container (max-width:690px){.tears.sheet.actor.character form.tears-sheet.dossier{grid-template-rows:auto minmax(0,1fr)!important}}
+/* Bestiary */
+.window-content:has(.outbreak){background:#e8ddc5!important;overflow-y:auto!important;max-height:calc(100vh - 94px)}
+.outbreak{padding:14px 20px;container:archive / inline-size;overflow-wrap:anywhere;flex:none!important}
+.out-head{padding-bottom:10px;border-bottom:3px solid var(--ink);gap:18px}
+.out-head img{width:125px;height:48px;margin:0}
+.out-head h2{font-size:29px!important}
+.out-head>span,.out-portrait>span{font:22px TENote;color:var(--red);margin-left:auto;transform:rotate(-4deg);line-height:1.15}
+.out-layout{display:grid;grid-template-columns:1.08fr 1fr;gap:22px;margin-top:12px}
+.out-choices,.out-options{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.outbreak label{font:600 14px TEText;display:grid;gap:3px;flex:1}
+.outbreak :is(input,select){height:36px;font:16px TEText;padding:4px;width:100%}
+.outbreak option{background:#fffaf0;color:#242924}
+.out-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.outbreak .out-types button{justify-content:flex-start!important;width:100%;padding:0 6px!important;gap:4px;text-align:left;overflow-wrap:anywhere;font-size:16px!important}
+.out-types img{width:36%;height:78px;object-fit:contain;flex:none;border:0}
+.out-types small{display:block;font:14px TEText;opacity:.85}
+.outbreak button[hidden]{display:none!important}
+.outbreak button[aria-pressed=true]{color:white!important;background:#353c34!important;box-shadow:inset 4px 0 var(--gold)!important}
+.out-preview{text-align:center;border-left:1px dashed var(--rule);padding:4px 0 0 20px;min-width:0}
+.out-portrait{height:215px;position:relative;background:radial-gradient(ellipse,#c1a87950,transparent 70%),repeating-linear-gradient(0deg,#8b805927 0 1px,transparent 1px 23px);margin:7px 0 9px;border-bottom:1px solid var(--rule)}
+.out-portrait img{width:100%;height:100%;object-fit:contain;border:0}
+.out-portrait>span{position:absolute;right:4px;top:17px;font:16px TEHead;border:2px solid currentColor;padding:2px 6px;text-transform:uppercase}
+.out-stats{display:grid;grid-template-columns:repeat(5,1fr);margin:8px 0;padding:5px 0;color:#fff4db;background:#292d28;font:600 13px TEText}
+.out-stats b{display:block;font:21px TEHead}.out-stats span+span{border-left:1px solid #ffffff3d}
+.out-preview p{margin:2px}.out-preview small,.outbreak>small{font:14px/1.18 TEText;color:var(--faded);display:block}
+.out-options{border-top:1px solid var(--rule);margin-top:12px;padding-top:8px}
+.out-options label:first-child{max-width:85px}
+.out-summary{margin:6px 0;font-weight:600}
+@container archive (max-width:620px){.out-layout{grid-template-columns:1fr}.out-types img{height:60px}.out-preview{border:0;padding:0}.out-portrait{height:140px}.out-head span{display:none}}
+/* Sheet tabs and editors. */
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-character-overview,.tears-talents-overview,.tears-combat-overview,.biography,htbah-inventory,htbah-effects,.inventory-element){background:transparent!important;min-width:0!important;width:100%!important;height:auto!important;overflow:visible!important;color:var(--ink)!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-panel,.tears-combat-stat,.items-section,.tears-talent-row,.tears-weapon-row,.tears-rule-hint,.tears-point-guide-grid section,.tears-stance-controls,.tears-empty-state,.tears-talent-note){background:#fffdf054!important;border:1px solid #b6aa90!important;box-shadow:none!important;border-radius:2px!important;color:var(--ink)!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-panel-heading h3,.tears-section-heading h2,.items-header,.biography h3){color:var(--ink)!important;font:19px TEHead!important;text-transform:uppercase!important;text-shadow:none!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-panel-heading,.tears-section-heading){border-color:#b5a98f!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-talent-groups,.tears-weapon-list){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row{padding:6px 8px!important;min-height:54px!important;grid-template-columns:minmax(0,1fr) 64px 76px 36px 36px!important;gap:7px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-name{display:flex!important;align-items:center!important;flex-direction:row!important;flex-wrap:wrap!important;gap:5px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-name>strong{font:600 16px TEText!important;color:var(--ink)!important;overflow-wrap:anywhere}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-dice-preview{margin-left:auto!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-talent-points,.tears-talent-modifier){color:var(--ink)!important;border-color:var(--rule)!important;border-radius:2px!important;background:#fffbef!important;font:600 17px TEText!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-roll-button,.tears-primary-action,.tears-weapon-actions button,.tears-combat-overview button){background:var(--ink)!important;color:white!important;border:0!important;border-radius:2px!important;font:600 15px TEText!important;box-shadow:none!important;height:auto!important;min-height:34px!important;white-space:normal!important;margin:2px 0!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(.tears-roll-button,.tears-combat-overview button):hover{background:var(--red)!important;box-shadow:0 0 9px #bd852b!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-weapon-row{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-weapon-row .tears-talent-name{flex:1 1 152px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-weapon-actions{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-weapon-actions button{width:35px!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-weapon-actions button:disabled{opacity:.4!important}
+.tears.sheet.actor.character .dossier .fd-pages .items-section .items-header{background:#e1d6bf!important;padding:8px!important}
+.tears.sheet.actor.character .dossier .fd-pages :is(htbah-inventory,htbah-effects,.biography){display:block!important;padding:15px!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .items-section :is(.items-header,.item-list>.item){display:grid!important;grid-template-columns:minmax(0,1fr) 110px 88px!important;gap:7px!important;width:100%!important;height:auto!important;min-height:44px!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list :is(.item-name,.name-stacked,.title,.subtitle){white-space:normal!important;overflow-wrap:anywhere!important;height:auto!important;max-height:none!important;min-width:0!important;text-overflow:clip!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .item-detail.item-quantity{display:grid!important;grid-template-columns:19px minmax(0,1fr) 19px!important;width:100%!important;gap:1px!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .item-detail.item-quantity input{grid-column:2!important;width:100%!important;min-width:0!important;max-width:none!important;font:16px TEText!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .item[data-equipped=true]{background:#d6e5ca!important;border-left:4px solid #387043!important}
+@container page (max-width:590px){
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row{grid-template-columns:64px 76px 36px 36px!important;justify-content:center!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-name{grid-column:1/-1!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-points{grid-column:1!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-modifier{grid-column:2!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-roll-button{grid-column:3!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-edit-button{grid-column:4!important}
+ .tears.sheet.actor.character .dossier .fd-pages .inventory-list .items-section :is(.items-header,.item-list>.item){grid-template-columns:minmax(0,1fr) 100px!important}
+ .tears.sheet.actor.character .dossier .fd-pages .inventory-list .item-detail.item-controls{grid-column:2!important}
+ .tears.sheet.actor.character .dossier .fd-pages .tears-combat-grid{grid-template-columns:1fr 1fr!important}
+}
+/* Creation */
+.tears-character-builder .tears-builder-form>.out-head{margin:0 22px;padding:12px 0;flex:none}
+.tears-character-builder .tears-builder-form :is(.tears-builder-progress,.tears-builder-content,.tears-builder-footer,.tears-builder-step){background:none!important;color:var(--ink)!important}
+.tears-character-builder .tears-builder-form :is(.tears-builder-card,.tears-builder-attribute-card,.tears-builder-group-card,.tears-builder-points-banner,.tears-builder-review-card,.tears-builder-talent-row,.tears-builder-hint,.tears-builder-hobby-card){border-radius:1px!important;box-shadow:none!important;background:#fffbf18c!important;color:var(--ink)!important;border-color:var(--rule)!important}
+.tears-character-builder .tears-builder-form :is(.tears-builder-attribute-abbr,.tears-builder-card h3,.tears-builder-section-title h2,.tears-builder-group-card h3){font:21px TEHead!important;text-transform:uppercase;color:var(--ink)!important}
+.tears-character-builder .tears-builder-form :is(.tears-builder-progress button,.tears-builder-button){border-radius:1px!important;border:none!important;background:#e4dac3!important;color:var(--ink)!important;box-shadow:none!important;font:600 16px TEText!important}
+.tears-character-builder .tears-builder-form :is(.tears-builder-progress button.active,.tears-builder-button--primary){color:white!important;background:#292e28!important;box-shadow:inset 0 -4px var(--gold)!important}
+.tears-character-builder .tears-builder-form :is(input,select){background:#fffdf4!important;border:1px solid #ab9a7f!important;color:var(--ink)!important;border-radius:2px!important;font-family:TEText!important}
+.field-derived{font:20px TEHead;border-bottom:1px dashed var(--rule);padding-bottom:12px;margin:6px 0 12px;color:var(--red)}
+.tears-roll-card {border-radius:2px!important;border:1px solid #b8a98b!important;background:url(../assets/field/grain.svg),#f5efdf!important;color:#282d27!important;font-family:TEText!important}
+.tears-roll-card .tears-roll-card__header{background:#252b25!important;color:#fff4db!important;border-bottom:3px solid #d5ab45!important}
+.tears-roll-card .tears-roll-card__header :is(span,strong){color:inherit!important}
+.tears-roll-card .tears-critical-callout{background:#f9dd8a!important;color:#512420!important}
+.tears-roll-card .tears-critical-callout.is-failure{background:#872b30!important;color:white!important}
+.tears-counter-controls{display:flex;flex-wrap:wrap}.tears-counter-controls [data-next-ini]{flex:1 0 100%;height:auto;white-space:normal;min-height:28px}
+.tears.sheet.actor.character>.window-content:has(.dossier){margin:0!important;transform:none!important}
+.tears.sheet.actor.character .window-content:has(.dossier):before{content:none!important}
+.tears.sheet.actor.character .dossier button{text-transform:none!important;letter-spacing:normal!important}
+.tears.sheet.actor.character .dossier .fd-pages>.tab:not(.active),
+.tears.sheet.actor.character .dossier .fd-pages>.tab[hidden]{display:none!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .items-section .items-header .item-header{font:17px TEHead!important;color:#302b24!important;background:none!important;text-shadow:none!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .item .name-stacked .title{font:600 16px/1.2 TEText!important}
+.tears.sheet.actor.character .dossier .fd-pages .inventory-list .item .name-stacked .subtitle{font:14px/1.15 TEText!important}
+.tears-character-builder .tears-builder-form .tears-builder-points-banner{background:#282d28!important}
+.tears-character-builder .tears-builder-form .tears-builder-points-banner :is(small,strong){color:#fff7e5!important}
+.tears-character-builder .tears-builder-form .tears-builder-points-banner strong.is-invalid{color:#ffb9ab!important}
+.tears-character-builder .tears-builder-form .tears-builder-points-banner strong.is-valid{color:#bee2ae!important}
+.tears-character-builder .tears-builder-form .tears-builder-progress button{min-width:0!important;height:auto!important;white-space:normal!important;text-transform:none!important}
+@media (max-width:680px){
+ .tears-character-builder .tears-builder-form .tears-builder-progress{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .out-head>span{display:none}.out-head img{width:75px;height:30px}
+ .out-head h2{font-size:21px!important}
+ .tears-character-builder .tears-builder-form .tears-builder-progress button{font-size:13px!important}
+}
+.tears.sheet.actor.character .dossier .fd-pages .tears-panel-heading h3{background:transparent!important;padding:0!important;border:0!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-panel-heading{background:#dfd3bc!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-die-chip{background:#e8dfcb!important;border-radius:2px!important;color:#342f25!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-die-chip:hover{background:#f9dd8a!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-talent-die-chip:hover i{color:#872b30!important}
+.tears.sheet.actor.character .dossier .fd-pages .tears-talent-row .tears-roll-button:hover i{color:#ffe396!important;filter:drop-shadow(0 0 4px #f4ad37)}
+
+/* Dossier layout: keep the header separate from the scrollable sheet.
+   The compact toggle changes spacing without imposing a fixed window height. */
+.tears.sheet.actor.character:has(form.dossier):not(.minimized) {
+  min-height:min(460px,calc(100vh - 32px))!important;
+  max-height:calc(100vh - 24px)!important;
+}
+.tears.sheet.actor.character:has(form.dossier) > .window-header {
+  flex:0 0 auto!important;
+  min-height:34px;
+  padding-inline:8px;
+  gap:8px;
+}
+.tears.sheet.actor.character:has(form.dossier) > .window-header .window-title {
+  visibility:visible!important;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tears.sheet.actor.character:not(.minimized) > .window-content:has(form.dossier) {
+  display:flex!important;
+  flex:1 1 0!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.tears.sheet.actor.character.minimized > .window-content:has(form.dossier) {
+  display:none!important;
+}
+.tears.sheet.actor.character form.tears-sheet.dossier {
+  flex:1 1 0!important;
+  grid-template-rows:minmax(0,1fr);
+}
+.tears.sheet.actor.character .dossier .fd-rail {
+  min-width:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  padding-inline:14px;
+}
+.dossier .fd-rail > * {min-width:0;max-width:100%}
+.dossier .fd-rail .fd-photo {margin-inline:9px}
+.dossier .fd-rail .fd-brand {flex:none;max-width:100%}
+.dossier .fd-rail .fd-id :is(h1,input) {width:100%;overflow-wrap:anywhere}
+.dossier .fd-rail .fd-id {min-width:0}
+.dossier .fd-rail .fd-gauge label {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+  gap:4px;
+  font-size:clamp(12px,1.3vw,16px);
+  white-space:normal;
+}
+.dossier .fd-rail .fd-gauge label :is(input,b) {
+  min-width:0;
+  margin-left:0;
+  font-size:18px!important;
+}
+.dossier .fd-rail .fd-gauge input {width:46px;max-width:100%}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-rail {
+  gap:8px;
+  padding-block:8px 12px;
+}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-photo {
+  flex:0 1 220px;
+  max-height:240px;
+}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-page {padding-block:12px;gap:8px}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-trait button {min-height:44px}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-trait:has(input) button {min-height:25px}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-trait button b {font-size:29px}
+.tears.sheet.actor.character.dossier-compact .dossier nav.fd-nav {min-height:42px!important}
+.tears.sheet.actor.character.dossier-compact .dossier nav.fd-nav>.item {min-height:36px!important;padding-block:5px!important}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-pages .tears-talent-row {min-height:42px!important;padding-block:3px!important}
+
+/* Background uses the same typography, headings and paper as the dossier. */
+.tears.sheet.actor.character .dossier .fd-pages>.tab.biography {padding:0!important}
+.fd-background-facts {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.dossier .fd-background-facts label {
+  display:grid;
+  gap:5px;
+  min-width:0;
+  font:600 16px TEText!important;
+  color:var(--ink)!important;
+}
+.dossier .fd-background-facts label > span {
+  font:600 15px TEHead;
+  text-transform:uppercase;
+  color:var(--faded);
+}
+.dossier .fd-background-facts :is(input,strong),
+.dossier .fd-background .fd-note-paper,
+.dossier .fd-background textarea {
+  display:block;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  padding:10px 12px!important;
+  border:1px solid var(--rule)!important;
+  background:#fffdf3b8!important;
+  border-radius:2px!important;
+  box-shadow:none!important;
+  color:var(--ink)!important;
+  font:16px/1.45 TEText!important;
+  overflow-wrap:anywhere;
+}
+.dossier .fd-background-facts strong {min-height:42px}
+.dossier .fd-background .fd-note-paper {min-height:130px;margin:0;white-space:pre-wrap}
+.dossier .fd-background textarea {min-height:140px;resize:vertical}
+@container page (max-width:470px) {
+  .fd-background-facts {grid-template-columns:1fr}
+}
+@container (max-width:690px) {
+  .tears.sheet.actor.character form.tears-sheet.dossier {grid-template-rows:auto minmax(0,1fr)!important}
+}
+@container sheet (max-width:690px) {
+  .dossier .fd-rail .fd-photo {margin-inline:3px}
+  .dossier .fd-rail .fd-gauge label {font-size:14px}
+}
+
+/* Combat desk. The same resources remain editable in both layouts. */
+.tears.sheet.actor.character > .window-header .fd-combat-switch {
+  width:auto!important; min-width:0; flex:0 0 auto; padding:3px 11px!important;
+  height:26px!important; margin:0; border:1px solid #e3b24e!important;
+  background:#262c26!important; color:#ffe6ae!important; font:600 14px/1 TEText!important;
+  border-radius:3px; white-space:nowrap; box-shadow:none!important;
+}
+.tears.sheet.actor.character > .window-header .fd-combat-switch:is([aria-pressed=true],:hover) {
+  background:#edbd58!important; color:#1e241e!important;
+}
+.tears.sheet.actor.character:has(form.dossier) > .window-header {background:#202621!important;color:#f5efdf!important}
+.tears.sheet.actor.character:has(form.dossier) > .window-header .window-title {color:inherit!important}
+.tears.sheet.actor.character .dossier .fd-gauge label span {min-width:0;overflow-wrap:anywhere}
+.tears.sheet.actor.character .dossier .fd-gauge label span:last-child {white-space:nowrap}
+.tears.sheet.actor.character .dossier .fd-gauge label span:first-of-type {font-size:14px}
+.tears.sheet.actor.character.dossier-compact form.tears-sheet.dossier {
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;
+}
+.tears.sheet.actor.character.dossier-compact form.tears-sheet.dossier .fd-main nav.tabs.tears-tabs.fd-nav,
+.tears.sheet.actor.character.dossier-compact .dossier .fd-brand,
+.tears.sheet.actor.character.dossier-compact .dossier.character .fd-rail-actions,
+.tears.sheet.actor.character.dossier-compact .dossier .fd-rail .fd-id span,
+.tears.sheet.actor.character.dossier-compact .dossier .fd-photo button {display:none!important}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-rail {
+  display:grid;grid-template-columns:58px minmax(96px,1fr) minmax(0,3fr);
+  align-items:center;gap:14px;padding:8px 18px;max-height:150px;grid-column:1;
+  background:linear-gradient(98deg,#d8c8a9,#ebdfc6);border-bottom:1px solid #a7987a;border-right:none;
+}
+.tears.sheet.actor.character.dossier-compact .dossier.npc .fd-rail {grid-template-columns:58px 1fr 1.2fr 1fr}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-rail .fd-photo {
+  min-height:0;grid-row:auto;margin:0;height:62px;width:50px;border-width:3px;
+}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-id {display:block;text-align:left}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-rail .fd-id :is(h1,input) {font-size:21px!important;text-align:left}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-readings {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tears.sheet.actor.character.dossier-compact .dossier.npc .fd-readings {grid-template-columns:1fr}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-gauge label span:first-of-type {font:600 16px TEText}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-gauge label :is(b,input) {font-size:22px!important}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-gauge>div {height:10px}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-main {grid-column:1;min-height:0}
+.tears.sheet.actor.character.dossier-compact .dossier .fd-danger {padding:6px 16px}
+.tears.sheet.actor.character .dossier .fd-battle {gap:10px;padding:16px 20px}
+.fd-battle-line,.fd-stance,.fd-quick,.fd-armour {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dossier .fd-battle .fd-battle-line h2 {font:26px/1.2 TEHead!important;color:var(--ink)!important;text-transform:uppercase;margin:0 5px 0 0;border:0;text-shadow:none}
+.fd-battle-line .fd-round,.fd-battle-line .fd-pa,.fd-battle-line .fd-penalty {
+  padding:5px 9px;font:600 15px TEText;white-space:normal;
+}
+.fd-battle-line .fd-round {color:#423821;background:#eadbb8}
+.fd-battle-line .fd-pa {color:#134e41;background:#d6e5d7}
+.fd-battle-line .spent,.fd-battle-line .fd-penalty {color:#7a1a1d;background:#f1d6c9}
+.dossier .fd-battle-line .fd-action {margin-left:auto;flex:0 1 auto}
+.fd-bases {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#272e28;color:#fff4d8;border-bottom:3px solid #cd9c3d}
+.fd-bases>div {padding:10px 13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:space-between}
+.fd-bases>div+div {border-left:1px solid #ffffff30}
+.dossier .fd-bases small {font:600 15px/1.2 TEText;color:#f7ecd5}
+.dossier .fd-bases b {font:26px/1.1 TEHead;color:#fffaf0}
+.fd-stance {font:600 14px TEText;color:var(--faded);gap:8px 16px}
+.fd-stance>span {margin-right:auto}
+.fd-stance label {display:flex;gap:6px;align-items:center;color:var(--ink)}
+.dossier .fd-stance input {width:52px;padding:4px;text-align:center}
+.fd-battle .fd-quick button {flex:1 1 152px}
+.fd-battle .fd-arm {
+  display:grid;grid-template-columns:minmax(140px,1fr) minmax(386px,1.8fr);align-items:center;
+  gap:8px 12px;border:1px solid #beb198;background:#fffdf486;padding:10px 12px;border-left:4px solid #35634b;
+}
+.fd-arm-id {display:flex;align-items:center;gap:11px;min-width:0;overflow-wrap:anywhere}
+.fd-arm-id img {height:40px;width:40px;border:0;border-radius:3px;object-fit:contain;background:#e6dcc3;padding:4px}
+.fd-arm-id div {min-width:0}
+.dossier .fd-arm-id strong {font:600 19px/1.2 TEText;color:var(--ink)}
+.dossier .fd-arm-id small,.dossier .fd-range {display:block;font:14px/1.25 TEText;color:#534d40}
+.fd-arm-actions {display:grid;grid-template-columns:1fr 1fr 1.35fr .86fr .68fr 32px;gap:4px}
+.dossier .fd-arm-actions button {
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+ font:600 14px/1.1 TEText!important;padding:5px 2px!important;min-width:0;white-space:normal!important;
+ width:100%;height:auto!important;min-height:49px;box-shadow:none!important;border-radius:2px;
+ background:#e9dfc9!important;border:1px solid #bbac90!important;color:var(--ink)!important;
+ overflow-wrap:anywhere;cursor:pointer;margin:0;
+}
+.dossier .fd-arm-actions button b {font:19px/1.1 TEHead;color:inherit;max-width:100%}
+.dossier .fd-arm-actions button.fd-hit {background:#862830!important;color:#fff8e6!important;border-color:#862830!important}
+.dossier .fd-arm-actions button:is(:hover,:focus-visible):not(:disabled) {background:var(--gold)!important;color:var(--ink)!important}
+.dossier .fd-battle button:disabled {opacity:.5!important;cursor:not-allowed!important}
+.fd-range {grid-column:1/-1;border-top:1px dashed var(--rule);padding-top:7px;white-space:pre-wrap}
+.fd-armour span {padding:6px 10px;border:1px solid #b5a488;background:#ffffff59;overflow-wrap:anywhere;font-size:15px}
+.fd-armour b {color:#225447;margin-right:6px}
+.fd-battle .fd-no-gear {margin:0;color:var(--faded)}
+@container page (max-width:660px) {
+ .fd-battle .fd-arm {grid-template-columns:minmax(0,1fr)}
+ .fd-bases {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fd-bases>div {padding:6px 10px}
+ .fd-battle-line .fd-action {margin-left:0}
+}
+@container page (max-width:455px) {
+ .fd-arm-actions {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tears.sheet.actor.character .dossier .fd-battle {padding:12px}
+ .fd-battle .fd-arm {padding:8px}
+ .dossier .fd-bases small {font-size:13px}
+}
+@container sheet (max-width:735px) {
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-rail,
+ .tears.sheet.actor.character.dossier-compact .dossier.npc .fd-rail {grid-template-columns:minmax(0,1fr);gap:4px;padding:7px 12px}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-rail .fd-photo,
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-rail .fd-id {display:none}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-rail-actions {margin:0}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-gauge label span:first-of-type {font-size:14px}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-readings {gap:8px}
+}
+@container sheet (max-width:475px) {
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-readings {grid-template-columns:minmax(0,1fr)}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-gauge>div {height:5px}
+ .tears.sheet.actor.character.dossier-compact .dossier .fd-danger {font-size:14px;gap:4px}
+}

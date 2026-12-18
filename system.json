@@ -1,8 +1,8 @@
 {
   "id": "tears",
-  "title": "T.E.A.R.S. – Version 0.1.27",
-  "description": "T.E.A.R.S. Foundry VTT with signed talent values and probe modifiers, viewport-sized inventory item picker, wrapped inventory labels and compact quantity fields.",
-  "version": "0.1.27",
+  "title": "T.E.A.R.S.",
+  "description": "Überleben nach dem Ausbruch. Charaktererschaffung, Gegnerarchiv und Kampf nach dem T.E.A.R.S.-Regelwerk.",
+  "version": "0.2.2",
   "authors": [
     {
       "name": "T.E.A.R.S. System Conversion"
@@ -40,6 +40,9 @@
   "styles": [
     {
       "src": "css/tears.css"
+    },
+    {
+      "src": "css/field.css"
     }
   ],
   "languages": [
@@ -80,5 +83,12 @@
         "templates"
       ]
     }
-  }
+  },
+  "media": [
+    {
+      "type": "setup",
+      "url": "systems/tears/assets/field/cover.webp",
+      "thumbnail": "systems/tears/assets/field/cover.webp"
+    }
+  ]
 }

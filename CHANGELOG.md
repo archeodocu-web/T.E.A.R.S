@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.2
+
+- Der bisherige Kompaktschalter öffnet die Kampfansicht. Lebensenergie und Psyche bleiben beim Scrollen sichtbar. Zurück zum Bogen stellt Fenster und Reiter wieder her.
+- Kampf & Waffen zeigt Basiswerte, Rundenstand, freie Paraden, Waffenaktionen, Distanzwerte und Rüstung nach Körperstelle. Bei einem Rundensprung aktualisiert sich der offene Bogen.
+- Direkte Schadenswürfe nutzen im Handgemenge bei montiertem Bajonett die passende Formel.
+
+
+## 0.2.1
+
+- Der Kompaktschalter ändert die Abstände innerhalb des Charakterbogens. Die alte Höhenbegrenzung entfällt und alle Reiter bleiben zugänglich.
+- Übernommene, zu kleine Fensterhöhen werden korrigiert. Fenstermaße und Kompaktpräferenz bleiben getrennt gespeichert.
+- Die Porträtspalte besitzt nur noch vertikale Scrollmöglichkeiten.
+- Der Hintergrund-Reiter nutzt die Überschriften und das Papierdesign der übrigen Akte, mit lesbaren Beschriftungen in Ansicht und Bearbeitung.
+
+
+## 0.2.0
+
+- Charakterbogen und Gegnerbogen im Stil einer Überlebendenakte, mit Systembild und lokal eingebundenen Schriften.
+- Charaktererschaffung mit korrigierten Kosten für Spezifika, Hobby-Nachteil und Berufstalente.
+- Handgemenge mit Folgeangriff, Freikämpfen, Rettung, Biss und Rüstungsprüfung nach Körperstelle.
+- Gegnerarchiv mit acht Profilen, Gefahrenfilter und Gruppenvorschau.
+- Hinweise zur Initiative und zu Hausregeln in der deutschen Anleitung.
+
 ## 0.1.27
 - Talentwerte und einmalige Probenmodifikatoren akzeptieren signierte ganze Zahlen (auch negative Werte) und werden numerisch gespeichert.
 - Negative Talentwerte bleiben in Proben- und Talentwertberechnungen erhalten, sofern kein positiver fester Berufsgrundwert als Mindestwert greift.

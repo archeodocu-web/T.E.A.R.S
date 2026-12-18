@@ -87,3 +87,9 @@ People and credits are listed in no particular order.
 ==============================================
 
 This build ships 23 shared item-category pictograms in `ui/icons/svg/items/`. The gallery reuses broad silhouettes for multiple item records to keep the UI asset folder small. The retained category images are drawn from the original project icon set and the third-party assets attributed above; their original attribution/licence terms continue to apply.
+
+## T.E.A.R.S. 0.2.0
+
+Der Schriftzug stammt vom Umschlag des im Projekt enthaltenen T.E.A.R.S.-Regelwerks (Rocket Beans Entertainment, Hauke Gerdes und Mitwirkende). Das Systembild nutzt eine Überlebende aus der mitgelieferten Galerie. Die Rechte an Buch, Schriftzug und Illustrationen verbleiben bei den jeweiligen Rechteinhabern.
+
+Oswald, Source Sans 3 und Caveat werden lokal eingebunden. Die SIL-Open-Font-Lizenzen liegen bei den Schriften unter `assets/field/`.

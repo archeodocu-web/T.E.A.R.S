@@ -300,8 +300,8 @@
   "HTBAH.Settings.ShowEureka.Hint": "Whether to display Eureka point fields on character sheets. When disabled, Eureka mechanics will be hidden for all characters.",
   "HTBAH.EurekaCurrentTooltip": "Current Eureka points - special points that can be spent for rerolls and bonuses",
   "HTBAH.EurekaMaxTooltip": "Maximum Eureka points that can be accumulated",
-  "HTBAH.CompactModeOn": "Compact Mode: On - Click to expand sheet",
-  "HTBAH.CompactModeOff": "Compact Mode: Off - Click to show header only",
+  "HTBAH.CompactModeOn": "Compact spacing on – click for the regular view",
+  "HTBAH.CompactModeOff": "Regular view – click for compact spacing",
   "HTBAH": {
     "ItemIcon": "Item icon"
   },
