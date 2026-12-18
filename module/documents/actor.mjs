@@ -1,3 +1,4 @@
+import { gripId, hasBayonet, release } from "../helpers/encounter.mjs";
 import { SYSTEM_ID, TEARS_DEFAULT_TALENTS, inferTearsWeaponTalentName, normalizeTearsWeaponTalentName } from "../helpers/config.mjs";
 import { d10Roll } from "../dice/dice.mjs";
 import { applyTearsChatMode } from "../helpers/chat-message-visibility.mjs";
@@ -38,7 +39,8 @@ export class HowToBeAHeroActor extends Actor {
         .filter(item => String(item.system?.talentGroup ?? "physical") === key)
         .sort((a, b) => a.name.localeCompare(b.name, "de"));
       const totalPoints = groupTalents.reduce((sum, item) => {
-        const value = Math.max(0, Number(item.system?.value) || 0);
+        const free = this.getFlag("tears","freeProfessionBase") ? Number(item.system?.professionBonus) || 0 : 0;
+        const value = Math.max(0, (Number(item.system?.value) || 0) - free);
         // Weapon talents cost two Talentpunkte for each point of talent value.
         return sum + value * (item.system?.isWeaponTalent === true ? 2 : 1);
       }, 0);
@@ -141,14 +143,15 @@ export class HowToBeAHeroActor extends Actor {
    * applied automatically to skill and attribute checks.
    */
   _getTearsCheckPenalty() {
+    if (this.type === "npc") return {lifePenalty:0,mentalPenalty:0,confusionExtra:0,grapplePenalty:0,total:0,panic:false};
     const attrs = this.system.attributes;
     const le = Number(attrs.health?.value) || 0;
     const leMax = Number(attrs.health?.max) || 0;
     const gg = Number(attrs.mentalHealth?.value) || 0;
 
     const lifePenalty = le < 20 ? 5 : (leMax > 0 && le < leMax / 2 ? 2 : 0);
-    const mentalPenalty = gg < 20 ? 3 : (gg < 40 ? 1 : 0);
-    const confusionExtra = gg < 30 ? 2 : 0;
+    const mentalPenalty = gg < 20 ? 3 : (gg >= 30 && gg < 40 ? 1 : 0);
+    const confusionExtra = gg >= 20 && gg < 30 ? 2 : 0;
     const grapplePenalty = this.getFlag?.("tears", "grappledBy") ? 5 : 0;
     return { lifePenalty, mentalPenalty, confusionExtra, grapplePenalty, total: lifePenalty + mentalPenalty + grapplePenalty, panic: gg < 10 };
   }
@@ -205,7 +208,7 @@ export class HowToBeAHeroActor extends Actor {
         continue;
       }
 
-      const mergedValue = Math.max(0, ...matches.map(item => Number(item.system?.value) || 0));
+      const mergedValue = Math.max(...matches.map(item => Number(item.system?.value) || 0));
       const mergedHobbyBonus = Math.max(0, ...matches.map(item => Number(item.system?.hobbyBonus) || 0), hobbyBonus);
       const mergedProfessionBonus = Math.max(0, ...matches.map(item => Number(item.system?.professionBonus) || 0), professionBonus);
       const patch = { _id: existing.id };
@@ -232,7 +235,7 @@ export class HowToBeAHeroActor extends Actor {
 
   async _onCreate(data, options, userId) {
     super._onCreate(data, options, userId);
-    if (userId !== game.user.id || !["character", "npc"].includes(this.type)) return;
+    if (userId !== game.user.id || this.type !== "character" || this.getFlag("tears","freeProfessionBase")) return;
     await this.ensureTearsTalentItems();
   }
 
@@ -434,7 +437,7 @@ export class HowToBeAHeroActor extends Actor {
     }).join("");
 
     const penaltyText = penalties.total
-      ? `<p class="tears-roll-penalty">${game.i18n.localize("TEARS.ResourcePenalties")}: −${penalties.total} (${game.i18n.localize("TEARS.LifeEnergy")}: −${penalties.lifePenalty}; ${game.i18n.localize("TEARS.MentalHealth")}: −${penalties.mentalPenalty})</p>`
+      ? `<p class="tears-roll-penalty">${game.i18n.localize("TEARS.ResourcePenalties")}: −${penalties.total} (${game.i18n.localize("TEARS.LifeEnergy")}: −${penalties.lifePenalty}; ${game.i18n.localize("TEARS.MentalHealth")}: −${penalties.mentalPenalty} · Handgemenge −${penalties.grapplePenalty})</p>`
       : "";
     const modifierText = oneTimeModifier
       ? `<p class="tears-roll-penalty">Einmaliger Probenmodifikator: ${oneTimeModifier > 0 ? "+" : ""}${oneTimeModifier} Talentpunkte (nur für diese Probe)</p>`
@@ -463,9 +466,9 @@ export class HowToBeAHeroActor extends Actor {
     const result = { success, totalDeficit, talentPoints, effectivePoints, penalties, rolls, message };
     Hooks.callAll("TearsTalentRolled", this, talent, result);
 
-    // Rulebook-specific second attempts: only the matching negative specificum grants one retry.
+    // Rulebook-specific second attempts: include legacy sheets with the old, inverted labels.
     if (!success && !retryUsed) {
-      const specifica = [this.system?.details?.negativeSpecificum, this.system?.details?.hobbyNegativeSpecificum]
+      const specifica = [this.system?.details?.positiveSpecificum, this.system?.details?.negativeSpecificum, this.system?.details?.hobbyNegativeSpecificum]
         .map(value => String(value ?? "").trim().toLocaleLowerCase("de")).filter(Boolean);
       const group = String(talent.system?.talentGroup ?? "");
       const talentName = String(talent.name ?? "").toLocaleLowerCase("de");
@@ -537,11 +540,12 @@ export class HowToBeAHeroActor extends Actor {
     const isParry = action === "parry";
     const storedAttackMode = weapon.system?.attackMode === "ranged" ? "ranged" : "melee";
     const firearm = String(weapon.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(weapon.system?.weaponType || ""));
-    const bayonetUse = !isParry && storedAttackMode === "ranged" && Boolean(this.getFlag("tears", "grappledBy")) && firearm && Boolean(weapon.system?.bayonetMounted);
+    const bayonetUse = !isParry && storedAttackMode === "ranged" && Boolean(this.getFlag("tears", "grappledBy")) && firearm && hasBayonet(this,weapon);
     const attackMode = bayonetUse ? "melee" : storedAttackMode;
     const selectedDefenderToken = Array.from(game.user.targets ?? [])[0];
     let selectedDefender = selectedDefenderToken?.actor ?? null;
     const grappledBy = this.getFlag("tears", "grappledBy");
+    const holdId=gripId(this);
     if (grappledBy && attackMode === "melee") {
       try { selectedDefender = await fromUuid(grappledBy); }
       catch (error) { console.warn("T.E.A.R.S. | Could not resolve grapple opponent for melee attack.", error); }
@@ -689,7 +693,7 @@ export class HowToBeAHeroActor extends Actor {
     const valueLabel = isParry ? "PA" : bayonetUse ? "ATN (Bajonett)" : (attackMode === "ranged" ? "ATD" : "ATN");
     const penaltyLine = penalties.total
       ? `<p>${game.i18n.localize("TEARS.ResourcePenalties")}: −${penalties.total}</p>` : "";
-    const criticalLine = criticalSuccess
+    const criticalLine = criticalSuccess && isParry ? "<p class=tears-critical-callout>Kritische Parade</p>" : criticalSuccess
       ? `<p class="tears-critical-callout"><strong>KRITISCHER TREFFER</strong> · W20 zeigt eine 1. Wenn der Angriff nicht pariert wird, wird der ausgewürfelte Schaden verdoppelt.</p>`
       : criticalFailure ? `<p class="tears-critical-callout is-failure"><strong>KRITISCHER MISSERFOLG</strong> · W20 zeigt eine 20.</p>` : "";
     const parryUsageLine = isParry && parryReservation ? `<p>Paraden in dieser Kampfrunde: ${parryReservation.limit === 0 ? `${parryReservation.used} (unbegrenzt)` : `${parryReservation.used}/${parryReservation.limit}`}</p>` : "";
@@ -703,7 +707,7 @@ export class HowToBeAHeroActor extends Actor {
     const message = await ChatMessage.create(applyTearsChatMode(messageData));
     if (isParry) ui.combat?.render?.();
     if (!isParry && success && this.getFlag("tears", "grappledBy") && attackMode === "melee") {
-      await this.unsetFlag("tears", "grappledBy");
+      if (!await release(this,grappledBy,holdId)) return { success, message };
       await ChatMessage.create(applyTearsChatMode({ speaker: ChatMessage.getSpeaker({ actor: this }), flavor: "Handgemenge beendet", content: `<strong>${Handlebars.escapeExpression(this.name)}</strong> hat sich durch einen erfolgreichen Nahkampfangriff aus dem Handgemenge befreit.` }));
     }
     const resultData = { success, criticalSuccess, criticalFailure, result, target, base, allocation, penalties, defenderParried, defenderParryRoll, message };

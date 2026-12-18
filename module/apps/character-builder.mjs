@@ -50,16 +50,12 @@ function calculateTalentBudgets(state) {
     10 + (Number(bonuses[key]) || 0)
   ]));
 
-  // Positive specifica add the printed +3/+5 Talentpunkte to their rubric.
-  // Negative specifica retain their printed negative sign and reduce that pool.
+  // S. 24, 31–36. Vorteile kosten TP. Nur der berufliche Nachteil gibt TP.
   const positive = findSpecificum(state.positiveSpecificum, "positive");
-  if (positive && budgets[positive.group] !== undefined) budgets[positive.group] += Math.abs(Number(positive.points) || 0);
-  // The profession determines one negative specificum. A first hobby can
-  // require an additional disadvantage from the hobby talent's own rubric.
   const negative = findSpecificum(state.negativeSpecificum, "negative");
-  if (negative && budgets[negative.group] !== undefined) budgets[negative.group] += negative.points;
-  const hobbyNegative = findSpecificum(state.hobbyNegativeSpecificum, "negative");
-  if (hobbyNegative && budgets[hobbyNegative.group] !== undefined) budgets[hobbyNegative.group] += hobbyNegative.points;
+  for (const option of [positive, negative]) {
+    if (option) budgets[option.group] += option.points;
+  }
   // Keep negative budgets visible: validation must catch a positive
   // specificum whose same-rubric purchase cost exceeds the available pool.
   return budgets;
@@ -219,7 +215,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
           professionFloor: this.builderData.professionCategory !== "unemployed" && this.builderData.professionTalent === talent.name ? 5 : 0,
           hobbyBonus: (this.builderData.hobbyOneTalent === talent.name ? 5 : 0) + (this.builderData.hobbyTwoTalent === talent.name ? 3 : 0),
           variableProfessionBonus: variableProfessionBonuses.get(talent.name) ?? 0,
-          effectiveValue: Math.max(Number(this.builderData.talentValues[index]) || 0, this.builderData.professionCategory !== "unemployed" && this.builderData.professionTalent === talent.name ? 5 : 0)
+          effectiveValue: (Number(this.builderData.talentValues[index]) || 0) + (this.builderData.professionCategory !== "unemployed" && this.builderData.professionTalent === talent.name ? 5 : 0)
             + (variableProfessionBonuses.get(talent.name) ?? 0)
             + (this.builderData.hobbyOneTalent === talent.name ? 5 : 0) + (this.builderData.hobbyTwoTalent === talent.name ? 3 : 0),
           cost: talent.isWeaponTalent ? 2 : 1,
@@ -236,9 +232,9 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
     const hobbyTwoDefinition = TEARS_DEFAULT_TALENTS.find(talent => talent.name === this.builderData.hobbyTwoTalent);
     const hobbyOneGroup = hobbyOneDefinition?.talentGroup ?? null;
     const hobbyTwoGroup = hobbyTwoDefinition?.talentGroup ?? null;
-    const selectedProfessionNegative = findSpecificum(this.builderData.negativeSpecificum, "negative");
-    const selectedNegativeGroup = selectedProfessionNegative?.group ?? null;
-    const hobbyRequiresSeparateNegative = Boolean(hobbyOneGroup && selectedNegativeGroup && hobbyOneGroup !== selectedNegativeGroup);
+
+    
+    const hobbyRequiresSeparateNegative = Boolean(hobbyOneGroup);
     // Employed professions have a fixed negative-spec rubric. The unemployed/
     // student profile explicitly allows choosing that rubric freely.
     const requiredNegativeGroup = professionNegativeGroup || null;
@@ -250,8 +246,8 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
       })));
     const hobbyNegativeOptions = Object.entries(TEARS_SPECIFICA)
       .filter(([group]) => hobbyRequiresSeparateNegative && group === hobbyOneGroup)
-      .flatMap(([group, data]) => data.negative.map(option => ({
-        name: option.name, group: label(group), groupKey: group, points: option.points,
+      .flatMap(([group, data]) => data.negative.filter(option => option.name !== this.builderData.negativeSpecificum).map(option => ({
+        name: option.name, group: label(group), groupKey: group, points: 0,
         selected: this.builderData.hobbyNegativeSpecificum === option.name
       })));
     const specialAbilityRows = TEARS_SPECIAL_ABILITIES.map(option => ({
@@ -324,6 +320,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
       });
     });
 
+    this._updateLiveNumbers();
     const form = this.element.querySelector("form.tears-builder-form");
     // A click on any form field must never be interpreted as a submit action.
     // Only real form submission (e.g. Enter in a text field) advances the wizard.
@@ -354,7 +351,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
           const requiredGroup = HOW_TO_BE_A_HERO.professionTalentBonuses[this.builderData.professionCategory]?.negativeGroup;
           if (requiredGroup && negativeGroup !== requiredGroup) this.builderData.negativeSpecificum = "";
           const hobbyTalent = TEARS_DEFAULT_TALENTS.find(talent => talent.name === this.builderData.hobbyOneTalent);
-          if (!hobbyTalent || negativeGroup === hobbyTalent.talentGroup) this.builderData.hobbyNegativeSpecificum = "";
+          if (!hobbyTalent || this.builderData.hobbyNegativeSpecificum === this.builderData.negativeSpecificum) this.builderData.hobbyNegativeSpecificum = "";
           this.render(true);
           return;
         }
@@ -367,8 +364,8 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
           this._updateLiveNumbers();
           return;
         }
-        if (field === "specialAbilities.carLicence" && !this.builderData.specialAbilities.carLicence) {
-          this.builderData.specialAbilities.motorcycleLicence = false;
+        if (field === "specialAbilities.carLicence") {
+          if (!this.builderData.specialAbilities.carLicence) this.builderData.specialAbilities.motorcycleLicence = false;
           this.render(true);
           return;
         }
@@ -397,6 +394,23 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
   _updateLiveNumbers() {
     if (!this.element) return;
     const ap = calculateAttributeSpend(this.builderData.professionCategory, this.builderData.attributes);
+    const start = baseAttributesForProfession(this.builderData.professionCategory);
+    for (const node of this.element.querySelectorAll("[data-attr-cost]")) {
+      const key = node.dataset.attrCost, v = this.builderData.attributes[key];
+      const cost = attributeCost(start[key], v);
+      node.textContent = Number.isInteger(v) && v >= start[key] && v <= 19
+        ? `Start ${start[key]} · +${v - start[key]} · ${cost} AP` : `Erlaubt ${start[key]} bis 19`;
+    }
+    const flexible = calculateVariableProfessionBonuses(this.builderData);
+    for (const node of this.element.querySelectorAll("[data-earned]")) {
+      const i = Number(node.dataset.earned), name = TEARS_DEFAULT_TALENTS[i].name;
+      const d = this.builderData;
+      node.textContent = d.talentValues[i] + (name === d.professionTalent ? 5 : 0)
+        + (flexible.get(name) || 0) + (name === d.hobbyOneTalent ? 5 : 0) + (name === d.hobbyTwoTalent ? 3 : 0);
+    }
+    const {kk,au,ge,mb,in: intelligence} = this.builderData.attributes;
+    const live = this.element.querySelector("[data-derived]");
+    if (live) live.textContent = `LE ${(kk*2+au)*3}   ·   GG ${(au+intelligence+mb*2)*3}   ·   ATN ${Math.round((kk*2+ge)/3)}   ·   PA ${Math.round((kk+au+ge)/3)}   ·   ATD ${Math.round((ge*2+au)/3)}   ·   INI ${Math.round(kk+5-ge/2)}`;
     const apNode = this.element.querySelector("[data-live-attribute-points]");
     if (apNode) {
       apNode.textContent = `${ap} / 14 AP`;
@@ -477,7 +491,10 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
       const selectedProfessionNegative = findSpecificum(this.builderData.negativeSpecificum, "negative");
       const hobbyTalent = TEARS_DEFAULT_TALENTS.find(talent => talent.name === this.builderData.hobbyOneTalent);
       const hobbyGroup = hobbyTalent?.talentGroup ?? null;
-      if (hobbyGroup && selectedProfessionNegative?.group !== hobbyGroup && !this.builderData.hobbyNegativeSpecificum) {
+      const requiredGroup = HOW_TO_BE_A_HERO.professionTalentBonuses[this.builderData.professionCategory]?.negativeGroup;
+      if (!findSpecificum(this.builderData.positiveSpecificum) || !selectedProfessionNegative ||
+          (requiredGroup && requiredGroup !== selectedProfessionNegative.group)) return this._warn("Prüfe die Spezifika und die Berufsgruppe.");
+      if (hobbyGroup && (!this.builderData.hobbyNegativeSpecificum || this.builderData.negativeSpecificum === this.builderData.hobbyNegativeSpecificum)) {
         return this._warn(`Dein erstes Hobby liegt in ${label(hobbyGroup)}. Wähle zusätzlich einen Nachteil aus dieser Rubrik.`);
       }
       if (this.builderData.hobbyNegativeSpecificum && findSpecificum(this.builderData.hobbyNegativeSpecificum, "negative")?.group !== hobbyGroup) {
@@ -575,6 +592,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
       const actor = await Actor.create({
         name: this.builderData.name.trim(),
         type: "character",
+        flags: { tears: { freeProfessionBase: true } },
         img: "icons/svg/mystery-man.svg",
         system: {
           attributes: {
@@ -602,7 +620,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
             hobbyNegativeSpecificum: this.builderData.hobbyNegativeSpecificum,
             specialAbilities: specialAbilityNames.join("; "),
             specialAbilityPointsSpent,
-            builderVersion: "0.1.11"
+            builderVersion: "0.2.0"
           }
         }
       });
@@ -636,7 +654,7 @@ export class TearsCharacterBuilder extends HandlebarsApplicationMixin(foundry.ap
         if (!item) continue;
         updates.push({
           _id: item.id,
-          "system.value": Math.max(0, Number(this.builderData.talentValues[index]) || 0),
+          "system.value": (Number(this.builderData.talentValues[index]) || 0) + (professionBonusByTalent.get(definition.name) ?? 0),
           "system.hobbyBonus": hobbyBonusByTalent.get(definition.name) ?? 0,
           "system.professionBonus": professionBonusByTalent.get(definition.name) ?? 0,
           "system.professionVariableBonus": professionVariableBonusByTalent.get(definition.name) ?? 0

@@ -1,15 +1,6 @@
 import { getTearsGalleryEntries } from "./image-gallery.mjs";
 
-const ARCHETYPES = [
-  { name: "Schlurfer", level: 1, gallery: "schlurfer", special: "Zäher Griff", description: "Langsamer Trauernder. Bei erfolgreichem Folgeangriff kann er das Ziel nach den T.E.A.R.S.-Regeln ins Handgemenge ziehen." },
-  { name: "Toter Hund", level: 1, gallery: "tiere", special: "Anspringen", description: "Infiziertes Tier. Kann ein Ziel anspringen und nach Entscheidung der Spielleitung zu Fall bringen." },
-  { name: "Tote Katze", level: 1, gallery: "tiere", special: "Kratzen", description: "Kleiner, schneller infizierter Gegner." },
-  { name: "Läufer", level: 2, gallery: "laeufer", special: "Hetzen", description: "Schneller Trauernder, der sich rasch nähern kann." },
-  { name: "Fettbrocken", level: 3, gallery: "fettbrocken", special: "Body Slam", description: "Massiger Spezialgegner. Ein wuchtiger Nahkampfangriff kann ein Ziel zu Fall bringen." },
-  { name: "Spucker", level: 3, gallery: "spucker", special: "Ätzende Spucke", description: "Spezialgegner mit Fernkampfangriff. Der zusätzliche ätzende Effekt wird von der Spielleitung festgelegt." },
-  { name: "Monstrosität", level: 4, gallery: "monstrositaet", special: "Zermalmen", description: "Schwere Monstrosität mit massivem Nahkampfangriff." },
-  { name: "Boss-Monstrum", level: 5, gallery: "boss", special: "Bossfähigkeit", description: "Bossgegner mit besonderer Aktion. Zusätzliche Effekte bestimmt die Spielleitung." }
-];
+import { MONSTERS as ARCHETYPES } from "./compendium-setup.mjs";
 
 // Eigene Hausregel-Balancingbereiche, keine offiziellen Werte aus dem Regelbuch.
 const LEVEL_RANGES = {
@@ -33,11 +24,6 @@ async function ensureActorFolder(level) {
   return child;
 }
 
-function chooseImage(category) {
-  const entries = getTearsGalleryEntries(category);
-  return entries.length ? pick(entries).path : "icons/svg/mystery-man.svg";
-}
-
 function createNPCData({ archetype, level, image, folderId, suffix = "" }) {
   const range = LEVEL_RANGES[level];
   const hp = rand(range.hp);
@@ -49,6 +35,7 @@ function createNPCData({ archetype, level, image, folderId, suffix = "" }) {
   return {
     name,
     type: "npc",
+    prototypeToken: {actorLink:false},
     img: image,
     folder: folderId,
     flags: { tears: { galleryCategory: archetype.gallery, generatedMonster: true } },
@@ -84,81 +71,102 @@ function createNPCData({ archetype, level, image, folderId, suffix = "" }) {
   };
 }
 
-export function openTearsNPCGenerator() {
-  const content = `
-    <form class="tears-npc-generator">
-      <div class="form-group">
-        <label>Gefahrenstufe</label>
-        <select name="level">${[1,2,3,4,5].map(level => `<option value="${level}">Level ${level}${level === 5 ? " – Bossmonster" : ""}</option>`).join("")}</select>
-      </div>
-      <div class="form-group">
-        <label>Gegnertyp</label>
-        <select name="archetype">
-          <option value="Zufällig" selected>Zufälliger Gegnertyp dieser Stufe</option>
-          ${ARCHETYPES.map(a => `<option value="${a.name}">${a.name} (Level ${a.level})</option>`).join("")}
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Anzahl</label>
-        <input type="number" name="count" min="1" max="10" value="1">
-      </div>
-      <p class="hint">Der Generator würfelt LE, Nahkampf-AT, Fernkampf-AT, PA und INI passend zur Gefahrenstufe. Ein Standardbild wird automatisch aus der Galerie gewählt. Nach dem Erstellen kannst du Werte und Porträt im NPC-Bogen ändern.</p>
-      <p class="hint"><strong>Hinweis:</strong> Die Gefahrenstufen und Zahlenbereiche sind eigene Balancing-Vorschläge. Das Regelwerk enthält keine fertigen Gegner-Werteprofile.</p>
-    </form>`;
-
-  new Dialog({
-    title: "T.E.A.R.S. – NPC-Generator",
-    content,
-    buttons: {
-      create: {
-        label: "NPC(s) generieren",
-        icon: '<i class="fas fa-dice"></i>',
-        callback: async html => {
-          try {
-            const form = html[0]?.querySelector("form") ?? html.querySelector?.("form");
-            const level = Math.min(5, Math.max(1, Number(form?.elements.level.value ?? 1)));
-            const count = Math.min(10, Math.max(1, Number(form?.elements.count.value ?? 1)));
-            const archetypeName = form?.elements.archetype.value ?? "Zufällig";
-            const candidates = ARCHETYPES.filter(entry => entry.level === level);
-            const folder = await ensureActorFolder(level);
-            const actorData = [];
-            for (let index = 0; index < count; index++) {
-              let archetype = ARCHETYPES.find(entry => entry.name === archetypeName && entry.level === level);
-              if (!archetype) archetype = pick(candidates);
-              const image = chooseImage(archetype.gallery);
-              actorData.push(createNPCData({ archetype, level, image, folderId: folder.id, suffix: count > 1 ? `${index + 1}` : "" }));
-            }
-            const created = await Actor.createDocuments(actorData);
-            if (created[0]) created[0].sheet.render(true);
-            ui.notifications.info(`${created.length} NPC(s) wurden unter „T.E.A.R.S. – Erstellte NPCs / Level ${level}“ angelegt.`);
-          } catch (error) {
-            console.error("T.E.A.R.S. | NPC generation failed:", error);
-            ui.notifications.error("Der NPC konnte nicht erstellt werden. Details stehen in der Browser-Konsole.");
-          }
-        }
-      },
-      cancel: { label: "Abbrechen" }
-    },
-    default: "create"
-  }, { width: 520, height: "auto", resizable: true }).render(true);
+/** Freeze a preview until the user deliberately changes a selection. */
+export function draftGroup(name, level, count, fixed=false) {
+  const chosen = ARCHETYPES.find(a => a.name === name);
+  level = chosen?.level ?? Math.max(1,Math.min(5,Math.trunc(Number(level))||1));
+  const candidates = ARCHETYPES.filter(a => a.level===level);
+  return Array.from({length:Math.max(1,Math.min(10,Math.trunc(Number(count))||1))}, (_,index)=>{
+    const archetype=chosen || pick(candidates);
+    const images=getTearsGalleryEntries(archetype.gallery).filter(i=>
+      archetype.gallery !== "tiere" || (archetype.name==="Tote Katze" ? /katze/i : /hund/i).test(i.path));
+    const image=fixed ? archetype.image : pick(images)?.path || archetype.image;
+    const data=createNPCData({ archetype, level, image, folderId:null, suffix:count>1?String(index+1):"" });
+    if (fixed) {
+      data.system.attributes.health={value:archetype.hp,max:archetype.hp};
+      Object.assign(data.system.attributes.combat,{attackMelee:archetype.at,attackRanged:archetype.ranged,parry:archetype.pa,initiative:archetype.ini});
+      Object.assign(data.system.npc,{meleeDamage:archetype.melee,rangedDamage:archetype.rangedDamage,notes:"Werte aus dem Systemprofil."});
+    }
+    data.system.npc.movement=archetype.movement;
+    return data;
+  });
 }
 
-async function migrateExistingGeneratedMonsterAT() {
-  if (!game.user.isGM) return;
-  const actors = game.actors?.contents ?? [];
-  for (const actor of actors) {
-    if (actor.type !== "npc") continue;
-    const generated = actor.getFlag("tears", "generatedMonster") === true
-      || actor.getFlag("tears", "monsterTemplate") === true;
-    if (!generated) continue;
-    const level = Math.min(5, Math.max(1, Number(actor.system?.npc?.level) || 1));
-    const [minAT, maxAT] = LEVEL_RANGES[level].at;
-    const currentAT = Number(actor.system?.attributes?.combat?.attackMelee) || 0;
-    const correctedAT = Math.min(maxAT, Math.max(minAT, currentAT));
-    if (correctedAT !== currentAT) {
-      await actor.update({ "system.attributes.combat.attackMelee": correctedAT });
+export function generatorMarkup() {
+  return `<form class="outbreak">
+    <div class="out-head"><img src="systems/tears/assets/field/tears.png" alt="T.E.A.R.S."><h2>Gegnerarchiv</h2><span>08 Profile</span></div>
+    <div class="out-layout"><div>
+      <div class="out-choices"><label>Gefahrenstufe<select name="level"><option value="">Alle Stufen</option>${[1,2,3,4,5].map(n=>`<option value="${n}">Stufe ${n}</option>`).join("")}</select></label>
+      <button type="button" data-random><i class="fas fa-shuffle"></i> Zufall</button></div>
+      <div class="out-types">${ARCHETYPES.map(a=>`<button type="button" data-species="${a.name}" data-level="${a.level}"><img src="${a.image}" alt=""><span>${a.name}<small>Stufe ${a.level}</small></span></button>`).join("")}</div>
+    </div>
+    <section class="out-preview" aria-live="polite"></section></div>
+    <div class="out-options"><label>Anzahl <input type="number" min="1" max="10" step="1" name="count" value="1"></label>
+    <label>Werte <select name="source"><option value="roll">Auswürfeln</option><option value="fixed">Systemprofil</option></select></label>
+    <button type="button" data-reroll><i class="fas fa-dice"></i> Neu würfeln</button></div>
+    <div class="out-summary"></div><small>Gefahrenstufen und Werte sind Hausregeln. Sonderfolgen legt die Spielleitung fest.</small>
+  </form>`;
+}
+
+export function bindGenerator(form) {
+  let name="Schlurfer", draft=[];
+  const {level,count,source}=form.elements;
+  const refresh=()=>{
+    for(const b of form.querySelectorAll("[data-species]")){
+      b.hidden=!!level.value && b.dataset.level!==level.value;
+      b.setAttribute("aria-pressed",String(name===b.dataset.species));
     }
-  }
+    const tier=Number(level.value)|| (name ? 1 : rand([1,5]));
+    draft=draftGroup(name,tier,count.value,source.value==="fixed");
+    const a=draft[0], stats=a.system.attributes.combat, npc=a.system.npc;
+    form.querySelector("[data-random]").setAttribute("aria-pressed",String(!name));
+    form.querySelector("[data-reroll]").disabled=!!name && source.value==="fixed";
+    form.querySelector(".out-preview").innerHTML=`
+      <div class="out-portrait"><img src="${a.img}" alt=""><span>Stufe ${npc.level}</span></div>
+      <h3>${npc.archetype}</h3>
+      <div class="out-stats">${[["LE",a.system.attributes.health.max],["ATN",stats.attackMelee],["ATD",stats.attackRanged||"–"],["PA",stats.parry],["INI",stats.initiative]].map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join("")}</div>
+      <p><b>${npc.specialName}</b> · ${npc.meleeDamage}${npc.rangedDamage?" / "+npc.rangedDamage:""}</p><small>${npc.specialDescription}</small>`;
+    form.querySelector(".out-summary").textContent=draft.length===1?"Ein Gegner · "+npc.movement:
+      draft.length+" Gegner · "+draft.reduce((sum,d)=>sum+d.system.attributes.health.max,0)+" LE gesamt · "+draft.map(d=>d.system.npc.archetype+" ("+d.system.attributes.health.max+")").join(", ");
+  };
+  form.addEventListener("click",event=>{
+    const button=event.target.closest("button"); if(!button) return;
+    if(button.dataset.species) name=button.dataset.species;
+    if(button.hasAttribute("data-random")) name="";
+    refresh();
+  });
+  level.addEventListener("change",()=>{name=ARCHETYPES.find(a=>!level.value||a.level===Number(level.value)).name;refresh();});
+  count.addEventListener("input",refresh);
+  count.addEventListener("change",()=>{count.value=draft.length;});
+  source.addEventListener("change",refresh);
+  refresh();
+  return ()=>draft;
+}
+export function openTearsNPCGenerator() {
+  let getDraft, saving=false;
+  const DialogClass=globalThis.foundry?.appv1?.api?.Dialog ?? globalThis.Dialog;
+  new DialogClass({
+    title:"T.E.A.R.S. · Gegnerarchiv",
+    content:generatorMarkup(),
+    render:html=>{getDraft=bindGenerator((html[0]??html).querySelector(".outbreak"));},
+    buttons:{
+      create:{label:"Gruppe erstellen",icon:'<i class="fas fa-plus"></i>',callback:async()=>{
+        if (saving || !getDraft) return;
+        saving=true;
+        try {
+          const group=getDraft();
+          const folder=await ensureActorFolder(group[0].system.npc.level);
+          const created=await Actor.createDocuments(group.map(d=>({...d,folder:folder.id})));
+          created[0]?.sheet.render(true);
+          ui.notifications.info(`${created.length} Gegner unter „T.E.A.R.S. – Erstellte NPCs / ${folder.name}“ angelegt.`);
+        } catch(error) {
+          console.error(error);
+          ui.notifications.error("Gegner konnten nicht angelegt werden. Bitte Berechtigungen prüfen.");
+        } finally { saving=false; }
+      }},
+      cancel:{label:"Abbrechen"}
+    }, default:"create"
+  },{width:Math.min(860,window.innerWidth-24),height:"auto",resizable:true}).render(true);
 }
 
 export function installTearsNPCGeneratorButton() {
@@ -178,10 +186,6 @@ export function installTearsNPCGeneratorButton() {
   };
   Hooks.on("renderActorDirectory", add);
   Hooks.on("renderActorDirectoryV2", add);
-  Hooks.once("ready", async () => {
-    add(null, document.querySelector("#actors"));
-    try { await migrateExistingGeneratedMonsterAT(); }
-    catch (error) { console.warn("T.E.A.R.S. | Could not migrate existing generated NPC melee attack values", error); }
-  });
+  add(null, document.querySelector("#actors"));
   if (game.tears) game.tears.openNPCGenerator = openTearsNPCGenerator;
 }

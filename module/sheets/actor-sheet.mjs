@@ -1,3 +1,6 @@
+import { switchCombatView, paintCombatSwitch, combatOverview, damageForWeapon } from "../helpers/combat-view.mjs";
+import { hasBayonet, findVictim, reserveAttack, gripId, release } from "../helpers/encounter.mjs";
+import { getTearsParryStatus } from "../helpers/parry-tracker.mjs";
 import { HowToBeAHeroActor } from '../documents/actor.mjs';
 import { HowToBeAHeroDragDropHandler } from '../helpers/drag-drop-handler.mjs';
 import { initializeCustomElements } from '../components/_module.mjs';
@@ -287,7 +290,8 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     const viewportWidth = Math.max(420, Number(window.innerWidth) || 1280);
     const viewportHeight = Math.max(480, Number(window.innerHeight) || 900);
     const width = Math.max(390, Math.min(Number(prefs.width) || 1120, viewportWidth - 24));
-    const height = Math.max(460, Math.min(Number(prefs.height) || 760, viewportHeight - 32));
+    const savedHeight = Number(prefs.height);
+    const height = Math.min(viewportHeight - 32, Math.max(460, savedHeight >= 400 ? savedHeight : 760));
     options.position = {
       ...(options.position ?? {}),
       width,
@@ -300,7 +304,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     this.dragDropHandler = new HowToBeAHeroDragDropHandler(this);
     this._activeTab = "details";
     this._mode = this.constructor.MODES.PLAY;
-    this._compactMode = prefs.compactMode ?? false;
+    this._compactMode = false;
   }
 
   static DEFAULT_OPTIONS = {
@@ -340,6 +344,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       trauerndenAttack: this.prototype._onTrauerndenAttack,
       trauerndenBite: this.prototype._onTrauerndenBite,
       grappleEscape: this.prototype._onGrappleEscape,
+      clearGrapple: this.prototype._onClearGrapple,
       grappleBayonet: this.prototype._onGrappleBayonet,
       amputateHand: this.prototype._onAmputateHand,
       helpAllyEscape: this.prototype._onHelpAllyEscape,
@@ -405,7 +410,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       cssClass: this._getContextCssClass(this.isEditable),
       rollableClass: this.isEditable ? 'rollable' : '',
       rollData: this.document.getRollData(),
-      tabs: this.constructor.TABS,
+      tabs: this.document.type==="npc" ? this.constructor.TABS.filter(t=>!["talents","combat"].includes(t.tab)) : this.constructor.TABS,
       activeTab: this._activeTab,
       showManaBar: false,
       showEureka: false,
@@ -440,7 +445,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
         const distanceValues = ["5m", "10m", "25m", "50m", "100m"].map(key => Number(item.system?.[`distance${key}`]) || 0);
         const distanceAttack = distanceValues.some(value => value > 0) ? Math.max(...distanceValues) : Number(item.system.attackValue) || 0;
         const firearm = String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""));
-        const bayonetMode = characterGrappled && firearm && Boolean(item.system?.bayonetMounted);
+        const bayonetMode = characterGrappled && item.system.attackMode==="ranged" && firearm && hasBayonet(this.document,item);
         const bayonetTalentName = String(item.system?.bayonetTalent || "Nahkampfwaffen spitz").toLocaleLowerCase("de");
         const bayonetTalent = this.document.items.find(ability => ability.type === "ability" && ability.name.toLocaleLowerCase("de") === bayonetTalentName);
         const bayonetTalentValue = Math.max(Number(bayonetTalent?.system?.value) || 0, Number(bayonetTalent?.system?.professionBonus) || 0) + (Number(bayonetTalent?.system?.professionVariableBonus) || 0) + (Number(bayonetTalent?.system?.hobbyBonus) || 0);
@@ -451,14 +456,28 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
           name: item.name,
           img: resolveItemIconPath(item.system?.icon || item.img, item.type),
           system: item.system,
+          blocked: characterGrappled && item.system.attackMode==="ranged" && !bayonetMode,
+          parryBlocked: characterGrappled && item.system.attackMode==="ranged",
+          weaponInitiative: Number(context.combatData.baseInitiative ?? context.combatData.initiative) + (Number(item.system.initiativeModifier)||0),
+          displayDamage: damageForWeapon(this.document,item),
+          distanceHint: !characterGrappled && item.system.attackMode==="ranged" && distanceValues.some(v=>v>0)
+            ? distanceValues.map((v,i)=>`${[5,10,25,50,100][i]} m · ${Math.max(0,attackBase+v+stanceAttack-checkPenalty.total-(checkPenalty.confusionExtra||0))}`).join("   /   ") : "",
           attackTarget: Math.max(0, attackBase + attackAllocation + stanceAttack - checkPenalty.total - (checkPenalty.confusionExtra || 0)),
           parryTarget: Math.max(0, context.combatData.pa + (Number(item.system.parryValue) || 0) + stanceParry - checkPenalty.total - (checkPenalty.confusionExtra || 0)),
           modeLabel: bayonetMode ? "Bajonett · Nahkampf" : game.i18n.localize(item.system.attackMode === "ranged" ? "TEARS.Combat.RangedAttack" : "TEARS.Combat.MeleeAttack")
         };
       });
     context.isGrappled = characterGrappled;
+    context.isGM = game.user.isGM;
+    const status=getTearsParryStatus(this.document);
+    Object.assign(context,combatOverview(this.document,status));
+    context.gripName=characterGrappled ? (await fromUuid(this.document.getFlag("tears","grappledBy")).catch(()=>null))?.name || "Unbekannter Gegner" : "";
+    context.heldName=this.document.type==="npc"?findVictim(this.document)?.name:"";
+    context.hasPenalty=checkPenalty.total>0 || checkPenalty.confusionExtra>0;
+    context.penalty=checkPenalty.total+checkPenalty.confusionExtra;
+
     context.grappledBy = this.document.getFlag("tears", "grappledBy") || "";
-    const grappleBayonet = this.document.items.find(item => item.type === "weapon" && item.system?.equipped && item.system?.bayonetMounted && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
+    const grappleBayonet = this.document.items.find(item => item.type === "weapon" && hasBayonet(this.document,item) && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
     context.grappleBayonetWeaponId = grappleBayonet?.id || null;
     context.tearsInfection = this.document.getFlag("tears", "infected") || null;
     context.handCanAmputate = Boolean(context.tearsInfection?.handCanAmputate && context.tearsInfection?.location === "Hände");
@@ -467,12 +486,12 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     const ggNow = Number(this.document.system.attributes.mentalHealth.value) || 0;
     const ggMax = Number(this.document.system.attributes.mentalHealth.max) || 0;
     context.tearsStates = {
-      exhausted: leMax > 0 && leNow < leMax / 2,
+      exhausted: leNow >= 20 && leMax > 0 && leNow < leMax / 2,
       severelyWounded: leNow < 20,
       ongoingFear: ggMax > 0 && ggNow < ggMax / 2,
-      muffensausen: ggNow < 40,
-      confused: ggNow < 30,
-      paranoia: ggNow < 20,
+      muffensausen: ggNow >= 30 && ggNow < 40,
+      confused: ggNow >= 20 && ggNow < 30,
+      paranoia: ggNow >= 10 && ggNow < 20,
       panic: ggNow < 10,
       madness: ggNow <= 0
     };
@@ -488,20 +507,26 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     try {
       super._onRender(context, options);
 
+      // Use the dossier layout instead of the legacy header-only compact mode.
+      this.element?.classList.remove("compact");
+      this.element?.classList.toggle("dossier-compact", this._compactMode);
+
       // Clamp restored window positions/sizes after Foundry has applied user preferences.
       const viewportWidth = Math.max(420, Number(window.innerWidth) || 1280);
       const viewportHeight = Math.max(480, Number(window.innerHeight) || 900);
       const fittedWidth = Math.max(360, Math.min(Number(this.position?.width) || 1160, viewportWidth - 28));
-      const fittedHeight = Math.max(420, Math.min(Number(this.position?.height) || 820, viewportHeight - 28));
+      const currentHeight = Number(this.position?.height);
+      const fittedHeight = Math.max(420, Math.min(currentHeight >= 400 ? currentHeight : 760, viewportHeight - 32));
       // Re-center after Foundry restores old window coordinates from the former
       // HTBAH sheet. Stale saved positions must not push T.E.A.R.S. off-screen.
-      this.setPosition({
+      if (!this._fittedOnce || fittedWidth!==this.position.width || fittedHeight!==this.position.height) this.setPosition({
         width: fittedWidth,
         height: fittedHeight,
         left: Math.max(8, Math.round((viewportWidth - fittedWidth) / 2)),
         top: Math.max(20, Math.round((viewportHeight - fittedHeight) / 2))
       });
 
+      this._fittedOnce=true;
       // Verify this.element exists and is an HTMLElement
       if (!this.element || !(this.element instanceof HTMLElement)) {
         console.error("HowToBeAHero | this.element is not a valid HTMLElement:", this.element);
@@ -525,8 +550,16 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       // Setup edit mode toggle in header
       this._setupModeToggle();
 
-      // Apply compact mode class if enabled
-      this.element.classList.toggle("compact", this._compactMode);
+      // Refresh an open sheet when a round changes on any connected client.
+      if (!this._battleHooks) {
+        this._battleHooks = ["createCombat","updateCombat","deleteCombat"].map(name => {
+          const id=Hooks.on(name, (_combat, changes) => {
+            if (name==="updateCombat" && !("round" in (changes??{})) && !("active" in (changes??{}))) return;
+            if (this.rendered && this.element?.isConnected) this.render({force:false});
+          });
+          return [name,id];
+        });
+      }
 
       // Setup form input handling for ApplicationV2
       this._setupFormHandling();
@@ -773,6 +806,21 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
   /**
    * Setup tab handling using simple click events
    */
+  async close(options={}) {
+    const result=await super.close(options);
+    if (!this.rendered) {
+      for (const [name,id] of this._battleHooks??[]) Hooks.off(name,id);
+      this._battleHooks=null;
+      if (this._regularView) {
+        this._activeTab=this._regularView.tab;
+        this._compactMode=false;
+        this._regularView=null;
+        this._fittedOnce=false;
+      }
+    }
+    return result;
+  }
+
   _setupTabHandling() {
     // Bind only to the visible top navigation. Content panels also carry
     // data-tab attributes and must not act as navigation triggers.
@@ -789,7 +837,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     }
 
     const available = new Set(Array.from(navigation?.querySelectorAll('[data-tab]') ?? []).map(entry => entry.dataset.tab));
-    const requested = available.has(this._activeTab) ? this._activeTab : "details";
+    const requested = this._compactMode ? (this.document.type==="npc"?"details":"combat") : available.has(this._activeTab) ? this._activeTab : "details";
     this._activateTab(requested);
   }
 
@@ -822,6 +870,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       this.element.classList.add(`tab-${tabName}`);
     }
 
+    if (tabBody) tabBody.scrollTop = 0;
     const createChild = this.element?.querySelector('.create-child');
     if (createChild) {
       createChild.dataset.type = 'item';
@@ -839,7 +888,13 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     if (!this.isEditable) return;
 
     const header = this.element.querySelector(".window-header");
-    if (!header || header.querySelector(".mode-slider")) return; // Avoid duplicates
+    if (!header) return;
+    if (header.querySelector(".mode-slider")) {
+      header.querySelector(".mode-slider").checked = this._mode === this.constructor.MODES.EDIT;
+      const compactButton = header.querySelector(".fd-combat-switch");
+      if (compactButton) paintCombatSwitch(compactButton,this._compactMode);
+      return;
+    }
 
     // Create edit mode toggle
     const editToggle = document.createElement("slide-toggle");
@@ -849,16 +904,18 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     editToggle.setAttribute("aria-label", game.i18n.localize("HTBAH.SheetModeEdit"));
     editToggle.addEventListener("change", (event) => this._onChangeSheetMode(event, editToggle));
     editToggle.addEventListener("dblclick", event => event.stopPropagation());
+    editToggle.addEventListener("pointerdown", event => event.stopPropagation());
 
-    // Create compact mode toggle
-    const compactToggle = document.createElement("slide-toggle");
-    compactToggle.checked = this._compactMode;
-    compactToggle.classList.add("compact-slider");
-    const compactLabel = game.i18n.localize(`HTBAH.CompactMode${this._compactMode ? "On" : "Off"}`);
-    compactToggle.dataset.tooltip = compactLabel;
-    compactToggle.setAttribute("aria-label", compactLabel);
-    compactToggle.addEventListener("change", (event) => this._onToggleCompactMode(event, compactToggle));
-    compactToggle.addEventListener("dblclick", event => event.stopPropagation());
+    const compactToggle = document.createElement("button");
+    compactToggle.type = "button";
+    compactToggle.className = "fd-combat-switch";
+    paintCombatSwitch(compactToggle,this._compactMode);
+    compactToggle.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      this._onToggleCompactMode(event,compactToggle);
+    });
+    for (const type of ["dblclick","pointerdown"]) compactToggle.addEventListener(type, event => event.stopPropagation());
 
     // Add both toggles to header in correct order (edit/play first, then compact/combat)
     header.insertAdjacentElement("afterbegin", compactToggle);
@@ -866,7 +923,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
 
     // Update header buttons
     header.querySelectorAll(".header-button").forEach(btn => {
-      const label = btn.querySelector(":scope > i").nextSibling;
+      const label = btn.querySelector(":scope > i")?.nextSibling;
       if (label && label.nodeType === Node.TEXT_NODE) {
         btn.dataset.tooltip = label.textContent;
         btn.setAttribute("aria-label", label.textContent);
@@ -1258,7 +1315,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       // Skip inputs that shouldn't auto-save (like search fields)
       if (input.name && (input.name.startsWith('system.') || input.name === 'name')) {
         input.addEventListener('change', this._onFormInput.bind(this));
-        input.addEventListener('blur', this._onFormInput.bind(this)); // Also save on blur
+
       }
     });
   }
@@ -1284,7 +1341,7 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
       // Handle different data types for item updates
       let processedValue = value;
       if (target.dataset.dtype === "Number" || target.type === "number") {
-        processedValue = Number(value) || 0;
+        processedValue = Number(String(value).trim().replace(/^[−–]/,"-")) || 0;
       } else if (target.dataset.dtype === "Boolean" || target.type === "checkbox") {
         processedValue = target.checked;
       }
@@ -1375,23 +1432,8 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
   /**
    * Handle compact mode toggle
    */
-  async _onToggleCompactMode(event, target) {
-    this._compactMode = target.checked;
-
-    // Save preference
-    const key = `character${this.document.limited ? ":limited" : ""}`;
-    await game.user.setFlag("tears", `sheetPrefs.${key}.compactMode`, this._compactMode);
-
-    // Add/remove CSS class for styling
-    this.element.classList.toggle("compact", this._compactMode);
-
-    // Update tooltip
-    const label = game.i18n.localize(`HTBAH.CompactMode${this._compactMode ? "On" : "Off"}`);
-    target.dataset.tooltip = label;
-    target.setAttribute("aria-label", label);
-
-    // Re-render to update template
-    this.render();
+  _onToggleCompactMode() {
+    switchCombatView(this,!this._compactMode);
   }
 
   /**
@@ -1403,6 +1445,9 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     const combat = this.document.system.attributes.combat ?? {};
     const target = Math.max(0, Number(mode === "ranged" ? combat.attackRanged : combat.attackMelee) || 0);
     const damage = mode === "ranged" ? this.document.system.npc?.rangedDamage : this.document.system.npc?.meleeDamage;
+    if (mode==="ranged" && target<=0) return ui.notifications.warn("Dieser Gegner hat keinen Fernkampfangriff.");
+    if (findVictim(this.document)) return ui.notifications.warn("Der Gegner hält einen Charakter fest. Nutze den Biss.");
+    if ((this.document.getFlag("tears","generatedMonster") || this.document.getFlag("tears","monsterTemplate")) && !await reserveAttack(this.document)) return;
     const selectedToken = Array.from(game.user.targets ?? [])[0];
     const defender = selectedToken?.actor ?? null;
     const roll = await (new Roll("1d20")).evaluate();
@@ -1450,9 +1495,15 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
   _onUnarmedParry() { return openUnarmedParry(this.document); }
   _onTrauerndenAttack() { return startTrauerndenAttack(this.document); }
   _onTrauerndenBite() { return performTrauerndenBite(this.document); }
+  async _onClearGrapple() {
+    if (!game.user.isGM) return;
+    const victim=this.document.type==="npc" ? findVictim(this.document) : this.document;
+    if (victim) await release(victim,victim.getFlag("tears","grappledBy"),gripId(victim));
+    this.render();
+  }
   _onGrappleEscape() { return attemptGrappleEscape(this.document); }
   _onGrappleBayonet() {
-    const weapon = this.document.items.find(item => item.type === "weapon" && item.system?.equipped && item.system?.bayonetMounted && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
+    const weapon = this.document.items.find(item => item.type === "weapon" && hasBayonet(this.document,item) && (String(item.system?.weaponCategory || "").startsWith("firearm-") || /^Schusswaffen\b/i.test(String(item.system?.weaponType || ""))));
     if (!weapon) { ui.notifications.warn("Keine ausgerüstete Schusswaffe mit aufgesetztem Bajonett gefunden."); return; }
     return this.document.rollWeaponCheck(weapon, "attack");
   }
@@ -1648,11 +1699,11 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
         break;
       case "damage":
         if (!this.document.isOwner && !game.user.isGM) return;
-        if (item?.type === "weapon") item.roll();
+        if (item?.type === "weapon") this.document.rollWeaponDamage(item, {formulaOverride:damageForWeapon(this.document,item)});
         break;
       case "criticalDamage":
         if (!this.document.isOwner && !game.user.isGM) return;
-        if (item?.type === "weapon") this.document.rollWeaponDamage(item, { critical: true });
+        if (item?.type === "weapon") this.document.rollWeaponDamage(item, { critical: true, formulaOverride:damageForWeapon(this.document,item) });
         break;
       case "initiative":
         if (!this.document.isOwner && !game.user.isGM) return;
@@ -1965,7 +2016,12 @@ export class HowToBeAHeroActorSheet extends HandlebarsApplicationMixin(foundry.a
     super._onResize(event);
     const { width, height } = this.position;
     const key = `character${this.document.limited ? ":limited" : ""}`;
-    game.user.setFlag("tears", `sheetPrefs.${key}`, { width, height });
+    if (this._compactMode) return;
+    // Keep the normal window dimensions separate from combat view.
+    const prefs = game.user.getFlag("tears", `sheetPrefs.${key}`) ?? {};
+    if (Number.isFinite(width) && Number.isFinite(height) && height >= 400 && !this.element?.classList.contains("minimized")) {
+      game.user.setFlag("tears", `sheetPrefs.${key}`, { ...prefs, width, height });
+    }
   }
 
   /**

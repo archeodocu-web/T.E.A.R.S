@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const H={registerHelper(){},escapeExpression:value=>String(value)};
+globalThis.Handlebars=H;
+const lang=JSON.parse(fs.readFileSync(new URL('../lang/de.json',import.meta.url)));
+const localize=k=>lang[k]?? String(k).split('.').reduce((a,p)=>a?.[p],lang)??k;
+globalThis.game={user:{isGM:true},i18n:{localize},actors:{contents:[]},settings:{get:()=>1}};
+globalThis.window={innerWidth:1280,innerHeight:900};
+globalThis.foundry={applications:{api:{HandlebarsApplicationMixin:c=>c,ApplicationV2:class{}}},utils:{randomID:()=>String(Math.random())}};
+globalThis.Actor=class{};
+globalThis.CONFIG={TEARS:(await import('../module/helpers/config.mjs')).HOW_TO_BE_A_HERO};
+H.registerHelper({localize,eq:(a,b)=>a===b,and:(a,b)=>!!a&&!!b,gt:(a,b)=>a>b,lt:(a,b)=>a<b,numberFormat:v=>v,'HTBAH-dataset':d=>'data-type="'+d.type+'"'});

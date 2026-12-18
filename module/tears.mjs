@@ -411,7 +411,12 @@ Hooks.once('ready', async function () {
   }, { priority: -1 }); // Lower priority to run first
 
   Hooks.on("preCreateToken", (document, data, options, userId) => {
-    // Force actorLink to true for all new tokens
+    // Keep generated opponents independent even when one template is used several times.
+    const source=game.actors.get(document.actorId);
+    if (source?.type==="npc") {
+      if (source.getFlag("tears","generatedMonster") || source.getFlag("tears","monsterTemplate")) document.updateSource({ actorLink:false });
+      return;
+    }
     document.updateSource({actorLink: true});
   });
 

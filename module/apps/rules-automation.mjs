@@ -1,6 +1,8 @@
+import { grip, gripId, isCurrentGrip, engage, release, findVictim, reserveAttack, roundKey, hasBayonet, armorAt, armorSlot, nextInitiative } from "../helpers/encounter.mjs";
 /** T.E.A.R.S. rulebook automation: recovery, second attempts, grapples, bites and unarmed combat. */
 import { applyTearsChatMode } from "../helpers/chat-message-visibility.mjs";
 import { registerTearsParryAttempt, formatTearsParryStatus } from "../helpers/parry-tracker.mjs";
+function Dialog(...args) { const Type=globalThis.foundry?.appv1?.api?.Dialog ?? globalThis.Dialog; return new Type(...args); }
 const esc = value => Handlebars.escapeExpression(String(value ?? ""));
 const rollD = async formula => { const roll = new Roll(String(formula).replace(/[wW]/g, "d")); await roll.evaluate(); return roll; };
 const currentDay = () => new Date().toLocaleDateString("en-CA");
@@ -77,7 +79,10 @@ export async function openTearsCalmDialog(actor) {
     if(!talent){ui.notifications.warn("Dieses Talent ist auf dem Charakter nicht vorhanden.");return;}
     const result=await actor.rollTalent(talent);if(!result?.success)return;
     const healing=await rollD("1d6+5");const before=Number(target.system.attributes.mentalHealth.value)||0;const after=Math.min(Number(target.system.attributes.mentalHealth.max)||before,before+Number(healing.total));
-    await target.update({"system.attributes.mentalHealth.value":after});await target.setFlag("tears","calmedDay",currentDay());
+    if(!game.user.isGM && !target.isOwner) {
+      return post(actor,"Beruhigen gelungen",esc(target.name)+" kann "+healing.total+" GG zurückerhalten. Spielleitung oder Ziel bitte per Rechtsklick bestätigen.",[healing],{kind:"calmRequest",day:currentDay(),targetActorUuid:target.uuid,amount:Number(healing.total)});
+    }
+    await target.update({"system.attributes.mentalHealth.value":after,"flags.tears.calmedDay":currentDay()});
     await post(actor,"Beruhigen / Angst lindern",`<strong>${esc(target.name)}</strong> erhält ${healing.total} GG zurück (${before} → ${after}). Die tägliche Anwendung für diesen Charakter ist verbraucht.`,[healing]);
   }},cancel:{label:"Abbrechen"}}},{width:540,resizable:true}).render(true);
 }
@@ -88,13 +93,15 @@ export async function attemptGrappleEscape(actor){
   if(!grappledBy){ui.notifications.info("Dieser Charakter befindet sich nicht im Handgemenge.");return;}
   if(!actor?.isOwner&&!game.user.isGM)return;
   const weapons=actor.items.filter(item=>item.type==="weapon"&&item.system?.equipped&&(
-    item.system?.attackMode==="melee" || (isFirearmWeapon(item)&&item.system?.bayonetMounted)
+    item.system?.attackMode==="melee" || (isFirearmWeapon(item)&&hasBayonet(actor,item))
   ));
   const options=[...weapons.map(item=>({value:item.uuid,label:`${item.name}${isFirearmWeapon(item)?" (Bajonett)":""}`})),{value:"unarmed",label:"Waffenloser Angriff"}];
   const zombie=await fromUuid(grappledBy);
+  const id=gripId(actor);
   const content=`<form><p>${esc(actor.name)} wird${zombie?` von ${esc(zombie.name)}`:""} im Handgemenge gehalten. Alle Proben sind um 5 erschwert.</p><label>Angriffsart zum Freikämpfen</label><select name="escapeAttack">${options.map(option=>`<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select><p>Ein erfolgreicher Nahkampfangriff beendet das Handgemenge. Schusswaffen sind nur mit einem vorab aufgesetzten Bajonett verwendbar.</p></form>`;
   new Dialog({title:`Freikämpfen · ${actor.name}`,content,buttons:{roll:{label:"Angriff würfeln",callback:async html=>{
     const form=html[0]?.querySelector("form")??html.querySelector?.("form");const choice=form?.elements.escapeAttack?.value||"unarmed";
+    if(!isCurrentGrip(actor,grappledBy,id)) return ui.notifications.warn("Dieses Handgemenge ist vorbei.");
     if(choice==="unarmed") return openUnarmedAttack(actor);
     const weapon=await fromUuid(choice);
     if(!weapon||weapon.type!=="weapon"||!weapon.system?.equipped){ui.notifications.warn("Die gewählte Waffe ist nicht mehr ausgerüstet.");return;}
@@ -105,16 +112,13 @@ export async function attemptGrappleEscape(actor){
 export async function startTrauerndenAttack(npc){
   if(!npc||npc.type!=="npc")return;
   const target=targetActor();
-  if(!target||target.type!=="character"){
+  if(game.user.targets.size!==1 || !target||target.type!=="character"){
     ui.notifications.warn("Bitte zuerst den betroffenen Spielercharakter als Ziel auswählen.");
     return;
   }
-  const combat=game.combat;
-  const roundKey=combat?`${combat.id}:${combat.round}`:null;
-  const lastAttack=npc.getFlag("tears","lastTrauerndenAttack");
-  if(roundKey&&lastAttack===roundKey){ui.notifications.warn(`${npc.name} hat in dieser Kampfrunde bereits angegriffen.`);return;}
+  if (grip(target) || findVictim(npc)) return ui.notifications.warn("Das Handgemenge läuft bereits. Nutze bei der nächsten Attacke den Biss.");
+  if (!await reserveAttack(npc)) return;
   const at=Math.max(0,Number(npc.system.attributes.combat.attackMelee)||0);
-  if(roundKey) await npc.setFlag("tears","lastTrauerndenAttack",roundKey);
   const first=await rollD("1d20");
   const firstResult=Number(first.total);
   const firstHit=firstResult===1||(firstResult!==20&&firstResult<=at);
@@ -122,18 +126,32 @@ export async function startTrauerndenAttack(npc){
     await post(npc,"Trauernden-Angriff",`Erster Angriff: W20 ${firstResult} gegen AT ${at}. <strong>Fehlschlag – kein Folgeangriff.</strong>`,[first]);
     return;
   }
-  const meta={kind:"trauerndenFirstAttack",sourceActorUuid:npc.uuid,targetActorUuid:target.uuid,attackValue:at,firstRoll:firstResult,parryResolved:false,followupResolved:false};
+  const meta={kind:"trauerndenFirstAttack",round:roundKey(),sourceActorUuid:npc.uuid,targetActorUuid:target.uuid,attackValue:at,firstRoll:firstResult,parryResolved:false,followupResolved:false};
   await post(npc,"Trauernden-Angriff",`<strong>${esc(target.name)}</strong> wird von ${esc(npc.name)} angegriffen. Erster Angriff: W20 ${firstResult} gegen AT ${at} – <strong>Treffer.</strong><p>Die Spielleitung kann jetzt per Rechtsklick auf diese Nachricht eine Parade zulassen oder direkt den nicht parierbaren Folgeangriff ausführen.</p>`,[first],meta);
 }
 
 /** Resolve the first attack of a Trauernder from its chat card context menu. */
+const pendingDefenses = new Set();
 export async function resolveTrauerndenParryFromChat(message, allowParry=true, selectedWeaponId=null){
+  if (!message || pendingDefenses.has(message.id)) return;
+  pendingDefenses.add(message.id);
+  try {return await resolveDefense(message,allowParry,selectedWeaponId);}
+  finally {pendingDefenses.delete(message.id);}
+}
+async function resolveDefense(message, allowParry, selectedWeaponId){
   const meta=message?.flags?.tears?.combatAction;
   if(meta?.kind!=="trauerndenFirstAttack"||meta.followupResolved||meta.parryResolved||meta.parryPending)return;
   const npc=await fromUuid(meta.sourceActorUuid);
   const target=await fromUuid(meta.targetActorUuid);
   if(!npc||!target)return;
   if(!game.user.isGM&&!target.isOwner){ui.notifications.warn("Nur die Spielleitung oder der betroffene Spieler kann diese Parade ausführen.");return;}
+  if (meta.round && meta.round !== roundKey()) return ui.notifications.warn("Dieser Angriff gehört zu einer früheren Runde.");
+  if (grip(target) || findVictim(npc)) return ui.notifications.warn("Ein Handgemenge läuft bereits.");
+  if (!game.user.isGM && (!target.isOwner || !message.isAuthor)) {
+    if (!target.isOwner) return;
+    const request = {kind:"defenseRequest", original:message.id, allowParry};
+    return post(target,"Abwehrentscheidung",esc(target.name)+(allowParry?" möchte parieren.":" verzichtet auf die Parade.")+" Spielleitung, bitte per Rechtsklick bestätigen.",[],request);
+  }
   let parried=false;
   if(allowParry){
     const penalties=target._getTearsCheckPenalty?.()||{total:0,confusionExtra:0,panic:false};
@@ -145,7 +163,7 @@ export async function resolveTrauerndenParryFromChat(message, allowParry=true, s
       new Dialog({title:"Parade-Waffe auswählen",content:`<form><label>Welche ausgerüstete Waffe wird für die Parade verwendet?</label><select name="weapon">${options}</select></form>`,buttons:{roll:{label:"Parade würfeln",callback:html=>{const form=html[0]?.querySelector("form")??html.querySelector?.("form");return resolveTrauerndenParryFromChat(message,true,form?.elements.weapon.value||"none");}},cancel:{label:"Abbrechen"}}},{width:420}).render(true);
       return;
     }
-    const selectedWeapon=selectedWeaponId&&selectedWeaponId!=="none"?equipped.find(item=>item.id===selectedWeaponId):equipped.length===1?equipped[0]:null;
+    const selectedWeapon=selectedWeaponId==="none" ? null : selectedWeaponId ? equipped.find(item=>item.id===selectedWeaponId) : equipped.length===1?equipped[0]:null;
     const parryBonus=Number(selectedWeapon?.system?.parryValue)||0;
     const pa=Math.max(0,paBase+parryBonus+(Number(target.system?.attributes?.combat?.parryModifier)||0)-penalties.total-(penalties.confusionExtra||0));
     await message.setFlag("tears","combatAction.parryPending",true);
@@ -191,15 +209,15 @@ export async function resolveTrauerndenParryFromChat(message, allowParry=true, s
 }
 
 async function resolveTrauerndenFollowup(message,npc,target,meta){
-  if(meta.followupResolved)return;
+  if(meta.followupResolved || message.flags?.tears?.combatAction?.followupResolved)return;
   await message.setFlag("tears","combatAction.followupResolved",true);
   const at=Math.max(0,Number(npc.system.attributes.combat.attackMelee)||0);
   const second=await rollD("1d20");
   const result=Number(second.total);
   const secondHit=result===1||(result!==20&&result<=at);
   if(secondHit){
-    await target.setFlag("tears","grappledBy",npc.uuid);
-    const grappleMeta={kind:"grapple",sourceActorUuid:npc.uuid,targetActorUuid:target.uuid};
+    if (!await engage(target,npc)) return;
+    const grappleMeta={kind:"grapple",gripId:gripId(target),sourceActorUuid:npc.uuid,targetActorUuid:target.uuid};
     await post(npc,"Trauernden – Handgemenge",`Zweiter, nicht parierbarer Angriff: W20 ${result} gegen AT ${at}. <strong>${esc(target.name)} wird ins Handgemenge gezogen.</strong><p><strong>Rettung durch Mitspieler:</strong> Ein Charakter in der Nähe, der selbst nicht im Handgemenge steckt, kann den Trauernden mit einem gezielten erfolgreichen Angriff wegstoßen: +5 auf den Angriff und +4 Schaden. Rechtsklick auf diese Nachricht → „Mitspieler retten“.</p><p>Der Betroffene kann alternativ „Freikämpfen“ oder mit einem zuvor aufgesetzten Bajonett angreifen.</p>`,[second],grappleMeta);
   }else{
     await post(npc,"Trauernden-Folgeangriff",`Zweiter, nicht parierbarer Angriff: W20 ${result} gegen AT ${at}. <strong>Folgeangriff verfehlt – kein Handgemenge.</strong>`,[second]);
@@ -218,48 +236,39 @@ export async function performBayonetGrappleEscape(actor, zombieOverride=null){
   if(!zombie||zombie.type!=="npc"||getGrappledBy(actor)!==zombie.uuid){
     ui.notifications.warn("Der Charakter befindet sich nicht mit diesem Trauernden im Handgemenge.");return;
   }
-  const weapon=actor.items?.find(item=>item.type==="weapon"&&item.system?.equipped&&isFirearmWeapon(item)&&item.system?.bayonetMounted);
+  const weapon=actor.items?.find(item=>item.type==="weapon"&&item.system?.equipped&&isFirearmWeapon(item)&&hasBayonet(actor,item));
   if(!weapon){ui.notifications.warn("Keine ausgerüstete Schusswaffe mit aufgesetztem Bajonett gefunden.");return;}
-  const talentName=String(weapon.system?.bayonetTalent||"Nahkampfwaffen spitz");
-  const talent=getAbilityByName(actor,talentName);
-  const talentBudget=effectiveTalentValue(talent);
-  const allocation=Number(weapon.system?.bayonetAttackValue)||talentBudget;
-  if(!talent||!talentBudget||allocation!==talentBudget){ui.notifications.warn(`Das Bajonett-Talent „${talentName}“ fehlt oder die Bajonett-Angriffspunkte verteilen seinen Wert nicht vollständig (${allocation} / ${talentBudget}).`);return;}
-  const penalties=actor._getTearsCheckPenalty?.()||{total:0,confusionExtra:0,panic:false};
-  if(penalties.panic){ui.notifications.warn("Bei Panik kann keine Befreiungsaktion ausgeführt werden.");return;}
-  const stance=Number(actor.system?.attributes?.combat?.attackModifier)||0;
-  // _getTearsCheckPenalty().total already contains the Handgemenge −5; do not subtract it twice.
-  const target=Math.max(0,(Number(actor.combatData?.atn)||0)+allocation+stance-(penalties.total||0)-(penalties.confusionExtra||0));
-  const attack=await rollD("1d20");
-  const result=Number(attack.total);
-  const hit=result===1||(result!==20&&result<=target);
-  let damage=null;
-  if(hit){
-    const formula=String(weapon.system?.bayonetFormula||weapon.system?.formula||"1d6-2").replace(/[wW]/g,"d");
-    damage=await rollD(Number(result)===1?`(${formula})*2`:formula);
-    await actor.unsetFlag("tears","grappledBy");
-  }
-  await post(actor,`Bajonettstoß – ${weapon.name}`,
-    `Angriff auf ${esc(zombie.name)} während des Handgemenges. W20 ${result} gegen AT ${target} (Handgemenge-Malus −5; Haltung ${stance}). <strong>${hit?"Treffer – Handgemenge beendet.":"Fehlschlag – Handgemenge besteht weiter."}</strong>${damage?`<p>Schaden: ${damage.total}${result===1?" (kritisch verdoppelt)":""}</p>`:""}`,
-    [attack,...(damage?[damage]:[])],null,damage?{damage:{amount:Number(damage.total)||0,targetActorUuids:[zombie.uuid]}}:{});
+  return actor.rollWeaponCheck(weapon,"attack");
 }
 
 export async function performTrauerndenBite(npc, targetOverride=null){
-  if(!npc||npc.type!=="npc")return;const target=targetOverride || targetActor();if(!target||target.type!=="character"){ui.notifications.warn("Bitte zuerst den gebissenen Charakter als Ziel auswählen.");return;}
+  if(!npc||npc.type!=="npc")return;const target=targetOverride || findVictim(npc) || targetActor();if(!target||target.type!=="character"){ui.notifications.warn("Bitte zuerst den gebissenen Charakter als Ziel auswählen.");return;}
   if(getGrappledBy(target)!==npc.uuid){ui.notifications.warn("Der ausgewählte Charakter befindet sich nicht im Handgemenge mit diesem Trauernden.");return;}
+  if (!game.user.isGM && !target.isOwner) return ui.notifications.warn("Die Spielleitung muss den Biss ausführen.");
+  const id=gripId(target);
+  if (!await reserveAttack(npc)) return;
   const at=Math.max(0,Number(npc.system.attributes.combat.attackMelee)||0);const attack=await rollD("1d20");const hit=Number(attack.total)===1||(Number(attack.total)!==20&&Number(attack.total)<=at);
   if(!hit){await post(npc,"Trauernden-Biss",`Bissangriff: W20 ${attack.total} gegen AT ${at}. <strong>Misslungen.</strong>`,[attack]);return;}
   const locationRoll=await rollD("1d6");
   const locations={1:"Hände",2:"Arme",3:"Torso",4:"Hüfte abwärts",5:"Kopf"};
   const resolveBiteLocation=async location=>{
     const baseFormula=String(npc.system.npc?.meleeDamage||"1d6").replace(/[wW]/g,"d");const damage=await rollD(Number(attack.total)===1?`(${baseFormula})*2`:baseFormula);
-    const content=`<form><p>Biss an: <strong>${location}</strong>. Schaden: <strong>${damage.total}</strong>.</p><label>Rüstungswert an dieser Körperstelle</label><input type="number" name="armor" min="0" value="0">${location==="Hände"?'<label><input type="checkbox" name="amputate"> Sofortige Amputation (Spielleitung bestätigt)</label>':''}<p>Nur wenn der Schaden den Rüstungswert übersteigt, tritt eine Infektion ein.</p></form>`;
+    const protection=armorAt(target,location);
+    const gear=protection.pieces.map(i=>esc(i.name)+" ("+Number(i.system.armor)+")").join(", ");
+    const content=`<form class="tears-bite"><p>Biss an: <strong>${location}</strong>. Schaden: <strong>${damage.total}</strong>.</p><p>${gear||"Kein passender Schutz erkannt"}</p><label>Rüstung am Trefferort prüfen</label><input type="number" name="armor" min="0" value="${protection.value}"><small>Vorschlag aus dem stärksten passenden Teil. Bei überlappenden Zonen bitte anpassen.</small>${location==="Hände"?'<label><input type="checkbox" name="amputate"> Sofortige Amputation (Spielleitung bestätigt)</label>':''}<p>Nur wenn der Schaden den Rüstungswert übersteigt, tritt eine Infektion ein.</p></form>`;
     new Dialog({title:`Biss-Schaden · ${target.name}`,content,buttons:{apply:{label:"Schaden / Infektion anwenden",callback:async html=>{
-      const f=html[0]?.querySelector("form")??html.querySelector?.("form");const armor=Math.max(0,Number(f?.elements.armor.value)||0);const penetrates=Number(damage.total)>armor;const amputated=location==="Hände"&&Boolean(f?.elements.amputate?.checked);const actual=Math.max(0,Number(damage.total)-armor);const before=Number(target.system.attributes.health.value)||0;const after=Math.max(0,before-actual);
+      if (!isCurrentGrip(target,npc.uuid,id)) return ui.notifications.warn("Das Handgemenge ist bereits beendet.");
+      const f=html[0]?.querySelector("form")??html.querySelector?.("form");const armor=Math.max(0,Number(f?.elements.armor.value)||0);const penetrates=Number(damage.total)>armor;const amputated=penetrates&&location==="Hände"&&Boolean(f?.elements.amputate?.checked);const actual=Math.max(0,Number(damage.total)-armor);const before=Number(target.system.attributes.health.value)||0;const after=Math.max(0,before-actual);
       await target.update({"system.attributes.health.value":after});
-      if(penetrates&&!amputated){await target.setFlag("tears","infected",{location,day:currentDay(),handCanAmputate:location==="Hände"});}
-      if(penetrates&&amputated){await target.setFlag("tears","amputatedHand",true);await target.unsetFlag("tears","infected");}
-      const infection=amputated?"Hand wurde sofort amputiert. Die Ausbreitung wird aufgehalten; medizinische Versorgung ist erforderlich.":penetrates?(location==="Hände"?"Infektion an den Händen. Zügige Amputation kann die Ausbreitung aufhalten; medizinische Versorgung ist anschließend nötig.":"Infektion! Bei einer anderen Körperstelle als den Händen ist laut Regelwerk keine Rettung möglich; Verwandlung folgt."):"Rüstung verhindert die Infektion.";
+      const prior=target.getFlag("tears","infected");
+      if (penetrates && !amputated && (!prior || prior.handCanAmputate)) {
+        await target.setFlag("tears","infected",{location,day:currentDay(),handCanAmputate:location==="Hände"});
+      }
+      if (amputated) {
+        await target.setFlag("tears","amputatedHand",true);
+        if (prior?.handCanAmputate) await target.unsetFlag("tears","infected");
+      }
+      const infection=amputated?"Hand amputiert. Medizinische Versorgung ist nötig. Eine Infektion an anderer Stelle bleibt bestehen.":penetrates?(location==="Hände"?"Infizierte Hand. Sofortige Amputation und medizinische Hilfe sind möglich.":"Infektion! Die Spielleitung übernimmt die Verwandlung."):"Kein Durchdringen der Rüstung.";
       await post(npc,"Trauernden-Biss",`<strong>${esc(target.name)}</strong>: ${location}. Schaden ${damage.total} − Rüstung ${armor} = ${actual}. LE ${before} → ${after}.<p>${infection}</p>`,[attack,locationRoll,damage]);
     }},cancel:{label:"Abbrechen"}}},{width:480}).render(true);
   };
@@ -283,11 +292,9 @@ function getAbilityByName(actor, name) {
 /** Read protection automatically from equipped armor inventory items. */
 function getEquippedArmorCoverage(actor) {
   const covered = new Set();
-  const fallbackSlots = { gloves: "hands", boots: "feet", armguards: "arms", hipguards: "hips", legguards: "legs", helmet: "head", vest: "torso", clothing: "torso", cloak: "torso" };
   for (const item of actor?.items ?? []) {
     if (item.type !== "armor" || !item.system?.equipped || Number(item.system?.armor) <= 0) continue;
-    const armorType = String(item.system?.armorType || "").toLowerCase();
-    const slot = String(fallbackSlots[armorType] || item.system?.armorLocation || "").toLowerCase();
+    const slot = armorSlot(item);
     if (slot) covered.add(slot);
   }
   return {
@@ -317,7 +324,10 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
   const zombie=zombieOverride || targetActor();
   if(!zombie||zombie.type!=="npc"){ui.notifications.warn("Bitte den Trauernden als Ziel auswählen.");return;}
   if(actor.getFlag("tears","grappledBy")){ui.notifications.warn("Ein Charakter, der selbst in einem Handgemenge steckt, kann laut Regelwerk keinen Mitspieler befreien.");return;}
-  const victim=game.actors.find(a=>a.type==="character"&&a.getFlag("tears","grappledBy")===zombie.uuid);
+  const victim=protection.victim ?? findVictim(zombie);
+  if(victim && grip(victim)!==zombie.uuid) return ui.notifications.warn("Das Handgemenge ist vorbei.");
+  const id=gripId(victim);
+  if (selectedMode && protection.gripId !== undefined && protection.gripId !== id) return ui.notifications.warn("Das Handgemenge hat sich geändert.");
   if(!victim){ui.notifications.warn("Dieser Trauernde hält aktuell keinen Charakter im Handgemenge.");return;}
 
   const equipped=actor.items.filter(i=>i.type==="weapon"&&i.system?.equipped);
@@ -334,11 +344,11 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
     const selectOptions=options.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
     new Dialog({
       title:`Mitspieler befreien – ${actor.name}`,
-      content:`<form><p>${esc(victim.name)} wird von ${esc(zombie.name)} im Handgemenge gehalten.</p><label>Angriffsart wählen</label><select name="rescueMode">${selectOptions}</select><fieldset><legend>Waffenloses Talent (nur bei waffenlosem Angriff)</legend><select name="unarmedStyle"><option value="none">Ohne Talent</option>${getAbilityByName(actor,"Ringen/Faustkampf")?'<option value="ringen">Ringen/Faustkampf</option>':""}${getAbilityByName(actor,"Kampfsport")?'<option value="sport">Kampfsport</option>':""}</select><label>Talentpunkte auf Angriff</label><input type="number" name="unarmedAllocation" min="0" value="${effectiveTalentValue(getAbilityByName(actor,"Ringen/Faustkampf")||getAbilityByName(actor,"Kampfsport"))}"><label>Talentpunkte auf Parade (Rest)</label><input type="number" name="unarmedParryAllocation" min="0" value="0"></fieldset><fieldset><legend>Voraussetzung</legend><label><input type="checkbox" name="nearbyConfirmed"> Helfer befindet sich in der Nähe des Handgemenges (durch Spielleitung bestätigt)</label></fieldset><fieldset><legend>Automatisch erkannte, ausgerüstete Rüstung</legend><p>${esc(armorCoverageSummary(getEquippedArmorCoverage(actor)))}</p><small>Handschuhe, Armschutz, Stiefel und Beinschutz werden anhand ihres Körperbereichs im Inventar erkannt.</small></fieldset><p>Regelbonus: +5 auf den Angriff und +4 auf den Schaden.</p></form>`,
+      content:`<form><p>${esc(victim.name)} wird von ${esc(zombie.name)} im Handgemenge gehalten.</p><label>Angriffsart wählen</label><select name="rescueMode">${selectOptions}</select>${firearms.length?'<label>Entfernung für gezielten Schuss</label><select name="shotRange"><option>5m</option><option>10m</option><option>25m</option><option>50m</option><option>100m</option></select>':""}<fieldset><legend>Waffenloses Talent (nur bei waffenlosem Angriff)</legend><select name="unarmedStyle"><option value="none">Ohne Talent</option>${getAbilityByName(actor,"Ringen/Faustkampf")?'<option value="ringen">Ringen/Faustkampf</option>':""}${getAbilityByName(actor,"Kampfsport")?'<option value="sport">Kampfsport</option>':""}</select><label>Talentpunkte auf Angriff</label><input type="number" name="unarmedAllocation" min="0" value="${effectiveTalentValue(getAbilityByName(actor,"Ringen/Faustkampf")||getAbilityByName(actor,"Kampfsport"))}"><label>Talentpunkte auf Parade (Rest)</label><input type="number" name="unarmedParryAllocation" min="0" value="0"></fieldset><fieldset><legend>Voraussetzung</legend><label><input type="checkbox" name="nearbyConfirmed"> Helfer befindet sich in der Nähe des Handgemenges (durch Spielleitung bestätigt)</label></fieldset><fieldset><legend>Automatisch erkannte, ausgerüstete Rüstung</legend><p>${esc(armorCoverageSummary(getEquippedArmorCoverage(actor)))}</p><small>Handschuhe, Armschutz, Stiefel und Beinschutz werden anhand ihres Körperbereichs im Inventar erkannt.</small></fieldset><p>Regelbonus: +5 auf den Angriff und +4 auf den Schaden.</p></form>`,
       buttons:{go:{label:"Befreiungsangriff ausführen",callback:html=>{
         const form=html[0]?.querySelector("form")??html.querySelector?.("form");
         const [mode,uuid]=String(form?.elements.rescueMode.value||"unarmed").split(":");
-        return helpAllyEscape(actor,zombie,mode,uuid||null,{nearbyConfirmed:form?.elements.nearbyConfirmed?.checked,unarmedStyle:form?.elements.unarmedStyle?.value,unarmedAllocation:Number(form?.elements.unarmedAllocation?.value)||0,unarmedParryAllocation:Number(form?.elements.unarmedParryAllocation?.value)||0});
+        return helpAllyEscape(actor,zombie,mode,uuid||null,{victim,gripId:id,distance:form?.elements.shotRange?.value,nearbyConfirmed:form?.elements.nearbyConfirmed?.checked,unarmedStyle:form?.elements.unarmedStyle?.value,unarmedAllocation:Number(form?.elements.unarmedAllocation?.value)||0,unarmedParryAllocation:Number(form?.elements.unarmedParryAllocation?.value)||0});
       }},cancel:{label:"Abbrechen"}},
       default:"go"
     }).render(true);
@@ -350,6 +360,7 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
   if(penalties.panic){ui.notifications.warn("Bei Panik kann keine Befreiungsaktion ausgeführt werden.");return;}
   const armorCoverage=getEquippedArmorCoverage(actor);
   const weapon=selectedWeaponUuid?await fromUuid(selectedWeaponUuid):null;
+  if (weapon && !equipped.some(i=>i.uuid===weapon.uuid)) return ui.notifications.warn("Eigene ausgerüstete Waffe wählen.");
   let base=0,allocation=0,target=0,damageFormula="1d6-2",label="Waffenloser Befreiungsangriff",extra="";
   let unarmedStyle="none";
 
@@ -370,16 +381,21 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
       ui.notifications.warn("Ein gezielter Befreiungsschuss ist nur mit einer ausgerüsteten Schusswaffe möglich.");return;
     }
     const talentName=String(weapon.system?.weaponType||"");
-    const firearmTalent=getAbilityByName(actor,talentName) || actor.items.find(i=>i.type==="ability"&&/schusswaffen/i.test(i.name));
+    const firearmTalent=getAbilityByName(actor,talentName);
     const firearmBudget=effectiveTalentValue(firearmTalent);
     const trained=firearmBudget>=8;
     base=Number(actor.combatData?.atd)||0;
-    allocation=Number(weapon.system?.distance5m)>0?Number(weapon.system.distance5m):Number(weapon.system?.attackValue)||0;
-    const rangedAllocated=["5m","10m","25m","50m","100m"].reduce((sum,key)=>sum+(Number(weapon.system?.[`distance${key}`])||0),0)+(Number(weapon.system?.parryValue)||0);
+    const distances=["5m","10m","25m","50m","100m"];
+    const ladder=distances.map(key=>Number(weapon.system["distance"+key])||0);
+    if(ladder.some((v,i)=>v<0 || (i && v>ladder[i-1]))) return ui.notifications.warn("Bitte die Distanzklassen der Waffe korrigieren.");
+    const distance=protection.distance || "5m";
+    if(!distances.includes(distance)) return;
+    allocation=ladder.some(Boolean)?ladder[distances.indexOf(distance)]:Number(weapon.system.attackValue)||0;
+    const rangedAllocated=(ladder.some(Boolean)?ladder.reduce((a,b)=>a+b,0):allocation)+(Number(weapon.system?.parryValue)||0);
     if(!firearmTalent||rangedAllocated!==firearmBudget){ui.notifications.warn(`Distanz- und Paradepunkte müssen den Schusswaffen-Talentwert vollständig verteilen (${rangedAllocated} / ${firearmBudget}).`);return;}
     target=Math.max(0,base+allocation+5-(trained?0:5)-(penalties.total||0)-(penalties.confusionExtra||0));
     damageFormula=String(weapon.system?.formula||"1d6-2").replace(/[wW]/g,"d");
-    label=`Gezielter Befreiungsschuss mit ${weapon.name}`;
+    label=`Gezielter Befreiungsschuss mit ${weapon.name} · ${distance}`;
     extra=trained?"Schusswaffenwert mindestens 8; kein zusätzlicher Malus.":"Schusswaffenwert unter 8; −5 wegen ungeübtem Schuss.";
   } else if(selectedMode==="bayonet"){
     if(!weapon||weapon.type!=="weapon"||!weapon.system?.equipped||!isFirearmWeapon(weapon)||!weapon.system?.bayonetMounted){
@@ -404,6 +420,7 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
     base=Number(actor.combatData?.atn)||0;
     allocation=talent?(Number(protection.unarmedAllocation)||0):0;
     const unarmedTotal=allocation+(Number(protection.unarmedParryAllocation)||0);
+    if(unarmedStyle!=="none" && (maxAllocation<=0 || allocation<0 || Number(protection.unarmedParryAllocation)<0)) return ui.notifications.warn("Für diese Technik benötigst du gültige Talentpunkte.");
     if(talent&&unarmedTotal!==maxAllocation){ui.notifications.warn(`Ringen/Kampfsport-Punkte müssen vollständig auf AT und PA verteilt werden (${unarmedTotal} / ${maxAllocation}).`);return;}
     target=Math.max(0,base+allocation+5-(penalties.total||0)-(penalties.confusionExtra||0));
     const kk=Number(actor.system?.attributes?.kk)||0;
@@ -418,6 +435,7 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
     ui.notifications.warn("Unbekannte Befreiungsart.");return;
   }
 
+  target=Math.max(0,target+(Number(actor.system.attributes.combat?.attackModifier)||0));
   const attack=await rollD("1d20");
   const result=Number(attack.total);
   const hit=result===1||(result!==20&&result<=target);
@@ -425,7 +443,8 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
   const critical = result === 1;
   if(hit){
     damage=await rollD(critical ? `((${damageFormula})+4)*2` : `(${damageFormula})+4`);
-    await victim.unsetFlag("tears","grappledBy");
+    if (!isCurrentGrip(victim,zombie.uuid,id)) return ui.notifications.warn("Das Handgemenge ist vorbei.");
+    if (game.user.isGM || victim.isOwner) await release(victim,zombie.uuid,id);
   }
   let selfDamage=null;
   if(selectedMode==="unarmed"&&unarmedStyle!=="sport"&&!armorCoverage.hands){
@@ -433,9 +452,11 @@ export async function helpAllyEscape(actor, zombieOverride=null, selectedMode=nu
     const hp=Number(actor.system?.attributes?.health?.value)||0;
     await actor.update({"system.attributes.health.value":Math.max(0,hp-Number(selfDamage.total))});
   }
-  await post(actor,label,
-    `Angriff auf ${esc(zombie.name)} zum Befreien von ${esc(victim.name)}. W20 ${result} gegen AT ${target} (Befreiungsbonus +5; Schadenbonus +4). ${extra?`<br>${esc(extra)}`:""}<br><strong>${hit?"Treffer – Handgemenge beendet.":"Fehlschlag – Handgemenge besteht weiter."}</strong>${damage?`<p>Schaden: ${damage.total}${critical?" (kritisch verdoppelt)":""}</p>`:""}${selfDamage?`<p>Eigenschaden durch ungeschützten Faustkampf: ${selfDamage.total}</p>`:""}`,
-    [attack,...(damage?[damage]:[]),...(selfDamage?[selfDamage]:[])],null,damage?{damage:{amount:Number(damage.total)||0,targetActorUuids:[zombie.uuid]}}:{});
+  const pending=hit && !game.user.isGM && !victim.isOwner;
+  const request=pending?{kind:"releaseRequest",targetActorUuid:victim.uuid,sourceActorUuid:zombie.uuid,gripId:id}:null;
+  await post(actor,esc(label),
+    `Angriff auf ${esc(zombie.name)} zum Befreien von ${esc(victim.name)}. W20 ${result} gegen AT ${target} (Befreiungsbonus +5; Schadenbonus +4). ${extra?`<br>${esc(extra)}`:""}<br><strong>${pending?"Treffer – Spielleitung oder Opfer bitte per Rechtsklick die Befreiung bestätigen.":hit?"Treffer – Handgemenge beendet.":"Fehlschlag – Handgemenge besteht weiter."}</strong>${damage?`<p>Schaden: ${damage.total}${critical?" (kritisch verdoppelt)":""}</p>`:""}${selfDamage?`<p>Eigenschaden durch ungeschützten Faustkampf: ${selfDamage.total}</p>`:""}`,
+    [attack,...(damage?[damage]:[]),...(selfDamage?[selfDamage]:[])],request,damage?{damage:{amount:Number(damage.total)||0,targetActorUuids:[zombie.uuid]}}:{});
 }
 
 export async function openUnarmedAttack(actor){
@@ -444,8 +465,9 @@ export async function openUnarmedAttack(actor){
   const ringen=actor.items.find(i=>i.type==="ability"&&/ringen\/faustkampf/i.test(i.name));
   const sport=actor.items.find(i=>i.type==="ability"&&/kampfsport/i.test(i.name));
   const ringenValue=effectiveTalentValue(ringen), sportValue=effectiveTalentValue(sport);
-  const defaultStyle=ringen?"ringen":sport?"sport":"none";
-  const defaultAllocation=ringen?ringenValue:sportValue;
+  const defaultStyle=effectiveTalentValue(ringen)>0?"ringen":effectiveTalentValue(sport)>0?"sport":"none";
+  const defaultAllocation=defaultStyle==="ringen"?ringenValue:defaultStyle==="sport"?sportValue:0;
+  const originalGrip=grip(actor), id=gripId(actor);
   const content=`<form>
     <label>Angriffsart</label><select name="style"><option value="none" ${defaultStyle==="none"?"selected":""}>Ohne Talent (1W6−2)</option>${ringen?`<option value="ringen" ${defaultStyle==="ringen"?"selected":""}>Ringen (1W6 + KK/5)</option>`:""}${sport?`<option value="sport" ${defaultStyle==="sport"?"selected":""}>Kampfsport (1W6 + GE/3)</option>`:""}</select>
     <label>Talentpunkte auf Angriff</label><input name="allocation" type="number" min="0" value="${defaultAllocation}" />
@@ -455,12 +477,14 @@ export async function openUnarmedAttack(actor){
   </form>`;
   new Dialog({title:`Waffenloser Angriff · ${actor.name}`,content,buttons:{roll:{label:"Angriff würfeln",callback:async html=>{
     const f=html[0]?.querySelector("form")??html.querySelector?.("form");if(!f)return;
+    if (grip(actor)!==originalGrip || gripId(actor)!==id) return ui.notifications.warn("Handgemenge hat sich geändert. Bitte erneut würfeln.");
     const style=f.elements.style.value||"none";
     const talent=style==="ringen"?ringen:style==="sport"?sport:null;
     let allocation=Math.max(0,Number(f.elements.allocation.value)||0);
     let parryAllocation=Math.max(0,Number(f.elements.parryAllocation.value)||0);
     const armor=getEquippedArmorCoverage(actor);
     const maxTalent=effectiveTalentValue(talent);
+    if(style!=="none" && maxTalent<=0) return ui.notifications.warn("Für diese Technik benötigst du Talentpunkte.");
     if(talent&&allocation+parryAllocation!==maxTalent){ui.notifications.warn(`Angriffs- und Paradepunkte müssen den Talentwert vollständig verteilen (${allocation+parryAllocation} / ${maxTalent}).`);return;}
     if(!talent){allocation=0;parryAllocation=0;}
     const penalties=actor._getTearsCheckPenalty?.()||{total:0,confusionExtra:0,panic:false};
@@ -481,7 +505,7 @@ export async function openUnarmedAttack(actor){
     const formula=style==="ringen"?`1d6+(${kk}/5)`:style==="sport"?`1d6+(${ge}/3)`:"1d6-2";
     if(success){
       if(!selectedTarget) damage=await rollD(critical?`(${formula})*2`:formula);
-      if(actor.getFlag("tears","grappledBy")) await actor.unsetFlag("tears","grappledBy");
+      if(wasGrappled) await release(actor,originalGrip,id);
     }
     if(style!=="sport"&&!armor.hands){selfDamage=await rollD("1d6");const hp=Number(actor.system.attributes.health.value)||0;await actor.update({"system.attributes.health.value":Math.max(0,hp-Number(selfDamage.total))});}
     const sportMissing=style==="sport"&&!(armor.hands&&armor.feet&&armor.arms&&armor.legs);
@@ -495,8 +519,8 @@ export async function openUnarmedAttack(actor){
 export async function openUnarmedParry(actor){
   if(!actor||actor.type!=="character")return;
   const ringen=actor.items.find(i=>i.type==="ability"&&/ringen\/faustkampf/i.test(i.name));const sport=actor.items.find(i=>i.type==="ability"&&/kampfsport/i.test(i.name));
-  const defaultStyle=ringen?"ringen":sport?"sport":"none";
-  const defaultParry=ringen?effectiveTalentValue(ringen):effectiveTalentValue(sport);
+  const defaultStyle=effectiveTalentValue(ringen)>0?"ringen":effectiveTalentValue(sport)>0?"sport":"none";
+  const defaultParry=defaultStyle==="ringen"?effectiveTalentValue(ringen):defaultStyle==="sport"?effectiveTalentValue(sport):0;
   const content=`<form><label>Waffenloses Talent</label><select name="style"><option value="none" ${defaultStyle==="none"?"selected":""}>Ohne Talent</option>${ringen?`<option value="ringen" ${defaultStyle==="ringen"?"selected":""}>Ringen / Faustkampf</option>`:""}${sport?`<option value="sport" ${defaultStyle==="sport"?"selected":""}>Kampfsport</option>`:""}</select><label>Talentpunkte auf Angriff</label><input name="attackAllocation" type="number" min="0" value="0"><label>Talentpunkte auf Parade</label><input name="allocation" type="number" min="0" value="${defaultParry}"></form>`;
   new Dialog({title:`Waffenlose Parade · ${actor.name}`,content,buttons:{roll:{label:"Parade würfeln",callback:async html=>{
     const f=html[0]?.querySelector("form")??html.querySelector?.("form");const style=f?.elements.style.value??"none";const talent=style==="ringen"?ringen:style==="sport"?sport:null;const allocation=Math.max(0,Number(f?.elements.allocation.value)||0);const attackAllocation=Math.max(0,Number(f?.elements.attackAllocation.value)||0);if(talent&&allocation+attackAllocation!==effectiveTalentValue(talent)){ui.notifications.warn(`Angriffs- und Paradepunkte müssen den Talentwert vollständig verteilen (${allocation+attackAllocation} / ${effectiveTalentValue(talent)}).`);return;} if(!talent&&(allocation!==0||attackAllocation!==0)){ui.notifications.warn("Ohne Ringen/Kampfsport dürfen keine Talentpunkte auf die waffenlose Parade verteilt werden.");return;}
@@ -546,15 +570,24 @@ export function installTearsCombatCounter(){
         <strong>T.E.A.R.S.-Kampfzähler: <span data-counter-value>${counter}</span></strong>
       </div>
       <div class="tears-counter-controls">
+        <button type="button" data-next-ini></button>
         <button type="button" data-tears-counter>+1 manuell</button>
         <button type="button" data-tears-counter-reset>Zurücksetzen</button>
       </div>
       <div class="tears-counter-due"></div>
       <div class="tears-parry-usage"></div>`;
 
+    const upcoming=nextInitiative(combat,counter);
+    const nextButton=bar.querySelector("[data-next-ini]");
+    nextButton.disabled=!upcoming.due.length;
+    nextButton.textContent=upcoming.due.length ? "→ "+upcoming.next+" · "+upcoming.due.map(c=>c.name).join(", ") : "INI festlegen";
+    nextButton.addEventListener("click",async()=>{
+      await combat.setFlag("tears","counter",upcoming.next);
+      rerender();
+    });
     const dueNames = combat.combatants
-      .filter(c => Number(c.initiative) > 0 && counter > 0 && counter % Number(c.initiative) === 0)
-      .map(c => c.name);
+      .filter(c => !c.defeated && Number(c.initiative) > 0 && counter > 0 && counter % Number(c.initiative) === 0)
+      .sort((a,b)=>(b.actor?.system.attributes.kk??0)-(a.actor?.system.attributes.kk??0)).map(c => c.name);
     bar.querySelector(".tears-counter-due").textContent = dueNames.length
       ? `Nach INI-Vielfachen fällig: ${dueNames.join(", ")}`
       : "Keine zusätzliche INI-Aktion bei diesem Zählerstand.";

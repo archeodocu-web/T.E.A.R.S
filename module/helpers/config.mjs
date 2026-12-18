@@ -86,29 +86,29 @@ HOW_TO_BE_A_HERO.professionTalentBonuses = {
 };
 
 /**
- * Positive and negative specifica from the tables on rulebook pp. 32-35.
+ * Positive and negative specifica from the tables on rulebook pp. 31-36.
  * `points` retains the printed sign and is applied to the matching talent-group budget.
  */
 export const TEARS_SPECIFICA = {
   physical: {
-    positive: [{ name: "Haudrauf", points: 5 }, { name: "Wurstfinger", points: 3 }],
-    negative: [{ name: "Mehr Bums", points: -5 }, { name: "Mit einem Bein auf der Hölle", points: -10 }]
+    positive: [{ name: "Mehr Bums", points: -5 }, { name: "Mit einem Bein auf der Hölle", points: -10 }],
+    negative: [{ name: "Haudrauf", points: 5 }, { name: "Wurstfinger", points: 3 }]
   },
   combat: {
-    positive: [{ name: "Sir Shake-a-lot", points: 5 }, { name: "Die verdammte Sicherung", points: 3 }],
-    negative: [{ name: "Tief durchatmen", points: -5 }, { name: "Querschläger deluxe", points: -10 }]
+    positive: [{ name: "Tief durchatmen", points: -5 }, { name: "Querschläger deluxe", points: -10 }],
+    negative: [{ name: "Sir Shake-a-lot", points: 5 }, { name: "Die verdammte Sicherung", points: 3 }]
   },
   motor: {
-    positive: [{ name: "Grobmotoriker", points: 5 }, { name: "Schmutzige Finger", points: 3 }],
-    negative: [{ name: "Improvisationstalent", points: -10 }, { name: "Noch mal auf Anfang", points: -5 }]
+    positive: [{ name: "Improvisationstalent", points: -10 }, { name: "Noch mal auf Anfang", points: -5 }],
+    negative: [{ name: "Grobmotoriker", points: 5 }, { name: "Schmutzige Finger", points: 3 }]
   },
   mental: {
-    positive: [{ name: "Schussel", points: 5 }, { name: "WirrWarr", points: 3 }],
-    negative: [{ name: "Harte Nuss", points: -10 }, { name: "Querdenker", points: -5 }]
+    positive: [{ name: "Harte Nuss", points: -10 }, { name: "Querdenker", points: -5 }],
+    negative: [{ name: "Schussel", points: 5 }, { name: "WirrWarr", points: 3 }]
   },
   social: {
-    positive: [{ name: "Sturkopf", points: 5 }, { name: "Lustmolch", points: 3 }, { name: "Gier", points: 3 }],
-    negative: [{ name: "Promibonus", points: -10 }, { name: "Respektsperson", points: -5 }]
+    positive: [{ name: "Promibonus", points: -10 }, { name: "Respektsperson", points: -5 }],
+    negative: [{ name: "Sturkopf", points: 5 }, { name: "Lustmolch", points: 3 }, { name: "Gier", points: 3 }]
   }
 };
 

@@ -137,15 +137,7 @@ async function seedMonsterPack(pack) {
       }
     }
     if (existing) {
-      const updates = {
-        name,
-        img: monster.image,
-        folder: folders[monster.level].id,
-        "system.npc.archetype": monster.name,
-        "system.attributes.combat.attackMelee": monster.at,
-        "flags.tears.galleryCategory": monster.gallery
-      };
-      await existing.update(updates);
+      if (existing.name !== name) await existing.update({ name });
       byName.set(name, existing);
       continue;
     }
