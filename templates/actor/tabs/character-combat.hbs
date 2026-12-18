@@ -1,68 +1,62 @@
-<section class="tears-character-overview tears-combat-overview">
-  <header class="tears-section-heading"><div><span class="tears-eyebrow">T.E.A.R.S. / ENCOUNTER</span><h2>{{localize "TEARS.Tabs.Combat"}}</h2></div></header>
-  <section class="tears-panel">
-    <div class="tears-panel-heading"><h3>{{localize "TEARS.Combat.DerivedValues"}}</h3><span>{{localize "TEARS.Combat.FromWorkbook"}}</span></div>
-    <div class="tears-combat-grid">
-      <div class="tears-combat-stat"><small>ATN</small><strong>{{numberFormat combatData.atn decimals=0}}</strong><span>{{localize "TEARS.Combat.MeleeAttack"}}</span></div>
-      <div class="tears-combat-stat"><small>PA</small><strong>{{numberFormat combatData.pa decimals=0}}</strong><span>{{localize "TEARS.Combat.Parry"}}</span></div>
-      <div class="tears-combat-stat"><small>ATD</small><strong>{{numberFormat combatData.atd decimals=0}}</strong><span>{{localize "TEARS.Combat.RangedAttack"}}</span></div>
-      <div class="tears-combat-stat"><small>INI</small><strong>{{numberFormat combatData.initiative decimals=0}}</strong><span>{{localize "TEARS.Combat.Initiative"}}</span></div>
-    </div>
-    <p class="tears-rule-hint">{{localize "TEARS.Combat.FormulaHint"}}</p>
-    <div class="tears-stance-controls">
-      {{#if editable}}
-        <label>{{localize "TEARS.Combat.StanceAttackModifier"}} <input type="number" step="1" name="system.attributes.combat.attackModifier" value="{{combatSettings.attackModifier}}"></label>
-        <label>{{localize "TEARS.Combat.StanceParryModifier"}} <input type="number" step="1" name="system.attributes.combat.parryModifier" value="{{combatSettings.parryModifier}}"></label>
-      {{else}}
-        <span>{{localize "TEARS.Combat.StanceAttackModifier"}}: {{combatSettings.attackModifier}}</span>
-        <span>{{localize "TEARS.Combat.StanceParryModifier"}}: {{combatSettings.parryModifier}}</span>
-      {{/if}}
-    </div>
-    <button type="button" class="tears-primary-action" data-action="rollInitiative"><i class="fas fa-arrow-down-wide-short"></i> {{localize "TEARS.Combat.SetInitiative"}}</button>
-  </section>
-
-  <section class="tears-panel">
-    <div class="tears-panel-heading"><h3>{{localize "TEARS.Combat.Weapons"}}</h3><span>{{weapons.length}} {{localize "TEARS.Combat.Entries"}}</span></div>
-    {{#if combatWeapons.length}}
-      <div class="tears-weapon-list">
-        {{#each combatWeapons as |weapon|}}
-          <div class="tears-weapon-row" data-item-id="{{weapon.id}}">
-            <img src="{{weapon.img}}" alt="{{weapon.name}}">
-            <div class="tears-talent-name">
-              <strong>{{weapon.name}}</strong>
-              <small>{{weapon.system.weaponType}} · {{weapon.modeLabel}} · {{weapon.system.range}}</small>
-            </div>
-            <div class="tears-weapon-values">
-              <span>ATN/ATD <strong>{{weapon.attackTarget}}</strong></span>
-              <span>PA <strong>{{weapon.parryTarget}}</strong></span>
-              <span>{{weapon.system.formula}}</span>
-              <span>INI {{weapon.system.initiativeModifier}}</span>
-            </div>
-            <div class="tears-weapon-actions">
-              <button type="button" data-action="itemAction" data-sub-action="attack" data-item-id="{{weapon.id}}" title="{{localize 'TEARS.Combat.RollAttack'}}">AT</button>
-              <button type="button" data-action="itemAction" data-sub-action="parry" data-item-id="{{weapon.id}}" title="{{localize 'TEARS.Combat.RollParry'}}">PA</button>
-              <button type="button" data-action="itemAction" data-sub-action="damage" data-item-id="{{weapon.id}}" title="{{localize 'TEARS.Combat.RollDamage'}}"><i class="fas fa-dice"></i></button>
-              <button type="button" data-action="itemAction" data-sub-action="criticalDamage" data-item-id="{{weapon.id}}" title="{{localize 'TEARS.Combat.RollCriticalDamage'}}">×2</button>
-              <button type="button" data-action="itemAction" data-sub-action="initiative" data-item-id="{{weapon.id}}" title="{{localize 'TEARS.Combat.RollInitiativeWithWeapon'}}">INI</button>
-              <button type="button" data-action="itemAction" data-sub-action="edit" data-item-id="{{weapon.id}}" title="{{localize 'HTBAH.ItemEdit'}}"><i class="fas fa-pen"></i></button>
-            </div>
-          </div>
-        {{/each}}
-      </div>
+<section class="fd-page fd-battle">
+  <div class="fd-battle-line">
+    <h2>Kampf</h2>
+    {{#if combatRound}}<span class="fd-round">Runde {{combatRound}}</span>{{/if}}
+    <strong class="fd-pa {{#if parrySpent}}spent{{/if}}"><i class="fas fa-shield"></i> {{paLabel}}</strong>
+    {{#if tearsStates.panic}}<strong class="fd-penalty">Panik · Proben gesperrt</strong>{{else}}{{#if hasPenalty}}<strong class="fd-penalty">−{{penalty}} auf Proben</strong>{{/if}}{{/if}}
+    {{#if tearsInfection}}<strong class="fd-penalty">Infiziert · {{tearsInfection.location}}</strong>{{/if}}
+    <button type="button" class="fd-action" data-action="rollInitiative"><i class="fas fa-stopwatch"></i> Initiative eintragen</button>
+  </div>
+  <div class="fd-bases">
+    <div><small>ATN · Nahkampf</small><b>{{combatData.atn}}</b></div>
+    <div><small>PA · Parade</small><b>{{combatData.pa}}</b></div>
+    <div><small>ATD · Distanz</small><b>{{combatData.atd}}</b></div>
+    <div><small>INI · Initiative</small><b>{{combatData.initiative}}</b></div>
+  </div>
+  <div class="fd-stance">
+    <span>Basiswerte vor Waffe und Abzügen</span>
+    <label>AT-Mod. {{#if editable}}<input type="number" step="1" name="system.attributes.combat.attackModifier" value="{{combatSettings.attackModifier}}">{{else}}<b>{{combatSettings.attackModifier}}</b>{{/if}}</label>
+    <label>PA-Mod. {{#if editable}}<input type="number" step="1" name="system.attributes.combat.parryModifier" value="{{combatSettings.parryModifier}}">{{else}}<b>{{combatSettings.parryModifier}}</b>{{/if}}</label>
+  </div>
+  <div class="fd-quick">
+    <button type="button" class="fd-action ghost" data-action="unarmedAttack" {{#if tearsStates.panic}}disabled{{/if}}><i class="fas fa-hand-fist"></i> Waffenlos angreifen</button>
+    <button type="button" class="fd-action ghost" data-action="unarmedParry" {{#if parrySpent}}disabled{{/if}} {{#if tearsStates.panic}}disabled{{/if}}><i class="fas fa-shield"></i> Waffenlos parieren</button>
+    {{#if isGrappled}}
+      {{#if grappleBayonetWeaponId}}<button type="button" class="fd-action blood" data-action="grappleBayonet">Bajonettstoß</button>{{/if}}
     {{else}}
-      <p class="tears-empty-state">{{localize "TEARS.Combat.NoWeapons"}}</p>
+      <button type="button" class="fd-action ghost" data-action="helpAllyEscape" {{#if tearsStates.panic}}disabled{{/if}}><i class="fas fa-people-arrows"></i> Mitspieler retten</button>
     {{/if}}
-  </section>
-  {{#if isGrappled}}
-    <section class="tears-panel tears-grapple-panel">
-      <div class="tears-panel-heading"><h3>Handgemenge</h3><span class="tears-status-pill">Festgehalten</span></div>
-      <p>Alle Proben sind um 5 erschwert. Reine Schusswaffen sind nicht verwendbar. Eine vorab mit Bajonett umgerüstete Schusswaffe kann als Nahkampfwaffe eingesetzt werden.</p>
-      <button type="button" class="tears-primary-action" data-action="grappleEscape"><i class="fas fa-hand-fist"></i> Freikämpfen – Angriff würfeln</button>
-      {{#if grappleBayonetWeaponId}}
-        <button type="button" class="tears-primary-action" data-action="grappleBayonet"><i class="fas fa-khanda"></i> Bajonettstoß würfeln</button>
-      {{/if}}
-    </section>
-  {{/if}}
-  <section class="tears-panel"><div class="tears-panel-heading"><h3>Waffenloser Kampf</h3><span>Regelwerk S. 41</span></div><p>Ohne Waffe: 1W6−2. Mit Ringen: 1W6 + KK/5. Mit Kampfsport: 1W6 + GE/3. Ringen/Kampfsport-TP werden zwischen AT und PA verteilt.</p><button type="button" class="tears-primary-action" data-action="unarmedAttack"><i class="fas fa-hand-fist"></i> Waffenlosen Angriff würfeln</button> <button type="button" class="tears-primary-action" data-action="unarmedParry"><i class="fas fa-shield"></i> Waffenlose Parade würfeln</button> <button type="button" class="tears-primary-action" data-action="helpAllyEscape"><i class="fas fa-people-arrows-left-right"></i> Mitspieler aus Handgemenge befreien</button></section>
-  <p class="tears-rule-hint">{{localize "TEARS.Combat.CombatLimitations"}}</p>
+  </div>
+  <div class="fd-heading"><h3>Angelegte Waffen</h3><span>{{combatWeapons.length}} ausgerüstet</span></div>
+  {{#each combatWeapons as |w|}}
+  <article class="fd-arm" data-item-id="{{w.id}}">
+    <div class="fd-arm-id">
+      <img src="{{w.img}}" alt="">
+      <div><strong>{{w.name}}</strong><small>{{w.modeLabel}}{{#if w.blocked}} · Im Griff gesperrt{{else}}{{#if w.system.range}} · {{w.system.range}}{{/if}}{{/if}}</small></div>
+    </div>
+    <div class="fd-arm-actions">
+      <button class="fd-hit" type="button" data-action="itemAction" data-sub-action="attack" {{#if w.blocked}}disabled{{/if}} {{#if @root.tearsStates.panic}}disabled{{/if}}>
+        <span>{{#if w.distanceHint}}AT bis{{else}}Angriff{{/if}}</span><b>{{w.attackTarget}}</b>
+      </button>
+      <button type="button" data-action="itemAction" data-sub-action="parry" {{#if @root.parrySpent}}disabled{{/if}} {{#if w.parryBlocked}}disabled{{/if}} {{#if @root.tearsStates.panic}}disabled{{/if}}><span>Parade</span><b>{{w.parryTarget}}</b></button>
+      <button type="button" data-action="itemAction" data-sub-action="damage" {{#if w.blocked}}disabled{{/if}}><span>Schaden</span><b>{{w.displayDamage}}</b></button>
+      <button type="button" data-action="itemAction" data-sub-action="criticalDamage" title="Kritischen Schaden würfeln" {{#if w.blocked}}disabled{{/if}}><span>Kritisch</span><b>×2</b></button>
+      <button type="button" data-action="itemAction" data-sub-action="initiative" title="Initiative mit Waffe eintragen"><span>INI</span><b>{{w.weaponInitiative}}</b></button>
+      <button type="button" data-action="itemAction" data-sub-action="edit" title="Waffe bearbeiten" aria-label="{{w.name}} bearbeiten"><i class="fas fa-pen"></i></button>
+    </div>
+    {{#if w.distanceHint}}<small class="fd-range">Angriff nach Entfernung · {{w.distanceHint}}</small>{{/if}}
+  </article>
+  {{else}}
+    <p class="fd-no-gear">Keine Waffe angelegt. Du kannst oben waffenlos kämpfen oder im Inventar eine Waffe ausrüsten.</p>
+  {{/each}}
+  <div class="fd-heading"><h3>Rüstung</h3><span>Schutz je Körperstelle</span></div>
+  <div class="fd-armour">
+    {{#each combatArmor as |piece|}}
+      <span><b>{{piece.zone}} · {{piece.value}}</b> {{piece.name}}</span>
+    {{else}}<span>Keine Rüstung angelegt</span>{{/each}}
+  </div>
+  <details class="fd-guide"><summary>Parade im Chat und waffenloser Kampf</summary>
+    <p>Wähle ein Ziel und würfle den Angriff. Für eine Reaktion auf einen Treffer klicke die Angriffsmeldung im Chat mit der rechten Maustaste an. Eine freie Parade im Bogen verbraucht ebenfalls eine Abwehr.</p>
+    <p>Ohne Talent gilt 1W6−2, mit Ringen 1W6 + KK/5, mit Kampfsport 1W6 + GE/3. Verteile die Talentpunkte auf Angriff und Parade.</p>
+  </details>
 </section>

@@ -1,62 +1,41 @@
-{{!-- templates/actor/tabs/character=biography.hbs --}}
-<div class="biography">
-    {{!-- Characteristics --}}
-    <div class="top">
-        <ul class="unlist characteristics">
-            <li>
-                <label>
-                    <span class="roboto-upper label">{{ localize "HTBAH.Age" }}</span>
-                    {{#if @root.editable}}
-                    <input type="number" name="system.details.age" value="{{ system.details.age }}" min="0">
-                    {{else}}
-                    <span class="value">{{ system.details.age }}</span>
-                    {{/if}}
-                </label>
-            </li>
-            <li>
-                <label>
-                    <span class="roboto-upper label">{{ localize "HTBAH.Alignment" }}</span>
-                    {{#if @root.editable}}
-                    <input type="text" name="system.details.alignment" value="{{ system.details.alignment }}">
-                    {{else}}
-                    <span class="value">{{ system.details.alignment }}</span>
-                    {{/if}}
-                </label>
-            </li>
-            <li>
-                <label>
-                    <span class="roboto-upper label">{{ localize "HTBAH.Wealth" }}</span>
-                    {{#if @root.editable}}
-                    <input type="text" name="system.details.wealth" value="{{ system.details.wealth }}">
-                    {{else}}
-                    <span class="value">{{ system.details.wealth }}</span>
-                    {{/if}}
-                </label>
-            </li>
-        </ul>
+<section class="fd-page fd-background">
+    <div class="fd-heading"><h2>{{localize "TEARS.Tabs.Notes"}}</h2></div>
+    <div class="fd-background-facts">
+        <label>
+            <span>{{localize "HTBAH.Age"}}</span>
+            {{#if @root.editable}}
+            <input type="number" name="system.details.age" value="{{system.details.age}}" min="0">
+            {{else}}
+            <strong>{{system.details.age}}</strong>
+            {{/if}}
+        </label>
+        <label>
+            <span>{{localize "HTBAH.Alignment"}}</span>
+            {{#if @root.editable}}
+            <input type="text" name="system.details.alignment" value="{{system.details.alignment}}">
+            {{else}}
+            <strong>{{system.details.alignment}}</strong>
+            {{/if}}
+        </label>
+        <label>
+            <span>{{localize "HTBAH.Wealth"}}</span>
+            {{#if @root.editable}}
+            <input type="text" name="system.details.wealth" value="{{system.details.wealth}}">
+            {{else}}
+            <strong>{{system.details.wealth}}</strong>
+            {{/if}}
+        </label>
     </div>
-
-    {{!-- Appearance --}}
-    <div class="middle">
-        <h3 class="icon">
-            <span class="roboto-upper">{{ localize "HTBAH.Appearance" }}</span>
-        </h3>
-        {{#if @root.editable}}
-        <textarea class="untext" name="system.details.appearance">{{ system.details.appearance }}</textarea>
-        {{else}}
-        <p>{{ system.details.appearance }}</p>
-        {{/if}}
-    </div>
-
-    {{!-- Biography --}}
-    <div class="bottom">
-        <h3 class="icon">
-            <span class="roboto-upper">{{ localize "HTBAH.Biography" }}</span>
-        </h3>
-        {{#if @root.editable}}
-        <textarea class="untext" name="system.details.background">{{ system.details.background }}</textarea>
-        {{else}}
-        <p>{{ system.details.background }}</p>
-        {{/if}}
-    </div>
-</div>
+    <div class="fd-heading"><h3>{{localize "HTBAH.Appearance"}}</h3></div>
+    {{#if @root.editable}}
+    <textarea aria-label="{{localize "HTBAH.Appearance"}}" name="system.details.appearance" rows="5">{{system.details.appearance}}</textarea>
+    {{else}}
+    <p class="fd-note-paper">{{system.details.appearance}}</p>
+    {{/if}}
+    <div class="fd-heading"><h3>{{localize "HTBAH.Biography"}}</h3></div>
+    {{#if @root.editable}}
+    <textarea aria-label="{{localize "HTBAH.Biography"}}" name="system.details.background" rows="8">{{system.details.background}}</textarea>
+    {{else}}
+    <p class="fd-note-paper">{{system.details.background}}</p>
+    {{/if}}
+</section>

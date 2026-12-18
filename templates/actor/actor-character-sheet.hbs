@@ -1,111 +1,91 @@
-{{!-- T.E.A.R.S. v0.1 character sheet: DSA-inspired tab and dossier layout. --}}
-<form class="interactable {{actor.type}} flexcol tears-sheet" autocomplete="off">
-  <header class="sheet-header tears-sheet-header">
-    <div class="tears-sheet-portrait portrait {{#if portrait.token}}token{{/if}}">
-      <img src="{{portrait.src}}" alt="{{actor.name}}"
-        {{#if (and editable portrait.path)}}data-edit="{{portrait.path}}"{{/if}}
-        data-action="showPortrait">
-      {{#if editable}}
-        <button type="button" class="tears-gallery-button" data-action="chooseGalleryImage" title="Bild aus Galerie wählen">
-          <i class="fas fa-images"></i><span>Galerie</span>
-        </button>
-      {{/if}}
+<form class="interactable {{actor.type}} flexcol tears-sheet dossier" autocomplete="off">
+  <aside class="fd-rail">
+    <img class="fd-brand" src="systems/tears/assets/field/tears.png" alt="T.E.A.R.S.">
+    <figure class="fd-photo">
+      <img src="{{portrait.src}}" alt="{{actor.name}}" {{#if (and editable portrait.path)}}data-edit="{{portrait.path}}"{{/if}} data-action="showPortrait">
+      {{#if editable}}<button type="button" data-action="chooseGalleryImage" title="Galerie"><i class="fas fa-images"></i> Galerie</button>{{/if}}
+    </figure>
+    <div class="fd-id">
+      {{#if editable}}<input type="text" name="name" value="{{actor.name}}" aria-label="Name">{{else}}<h1>{{actor.name}}</h1>{{/if}}
+      <span>{{#if (eq actor.type "npc")}}Stufe {{system.npc.level}} · {{system.npc.movement}}{{else}}{{system.details.profession}}{{/if}}</span>
     </div>
-
-    <div class="tears-sheet-identity">
-      <span class="tears-eyebrow">T.E.A.R.S. / CHARACTER RECORD</span>
-      {{#if editable}}
-        <input type="text" name="name" class="document-name uninput" value="{{actor.name}}" aria-label="{{localize 'DOCUMENT.Actor'}}">
-      {{else}}
-        <h1 class="document-name">{{actor.name}}</h1>
-      {{/if}}
-      <div class="tears-sheet-subtitle">
-        {{#if system.details.profession}}{{system.details.profession}}{{else}}{{localize "TEARS.Details.ProfessionPlaceholder"}}{{/if}}
-        {{#if system.details.professionCategory}} · {{localize (lookup config.professionCategories system.details.professionCategory)}}{{/if}}
+    <div class="fd-readings">
+      <div class="fd-gauge">
+        <label><i class="fas fa-heart-pulse"></i> <span>Lebensenergie</span>
+          {{#if editable}}<input aria-label="Lebensenergie" type="number" min="0" name="system.attributes.health.value" value="{{system.attributes.health.value}}">{{else}}<b>{{system.attributes.health.value}}</b>{{/if}} <span>/ {{system.attributes.health.max}}</span>
+        </label>
+        <div><i style="width:{{healthPercentage}}%"></i></div>
       </div>
-      <div class="tears-sheet-tags">
-        {{#if system.details.hobbyOne}}<span>{{system.details.hobbyOne}}</span>{{/if}}
-        {{#if system.details.hobbyTwo}}<span>{{system.details.hobbyTwo}}</span>{{/if}}
-      </div>
-    </div>
-
-    <div class="tears-header-resources {{#if (eq actor.type "npc")}}tears-header-resources-npc{{/if}}">
-      <div class="tears-header-resource tears-header-le">
-        <div class="tears-header-resource-title"><strong>LE</strong><span>{{localize "TEARS.Resources.LifeEnergy"}}</span></div>
-        {{#if editable}}
-          <input type="number" min="0" name="system.attributes.health.value" value="{{system.attributes.health.value}}" aria-label="{{localize 'TEARS.Resources.LifeEnergy'}}">
-        {{else}}
-          <strong class="tears-header-resource-value">{{system.attributes.health.value}}</strong>
-        {{/if}}
-        <span class="tears-header-resource-max">/ {{system.attributes.health.max}}</span>
-        <div class="tears-resource-track"><span class="tears-life-track" style="width: {{healthPercentage}}%"></span></div>
-      </div>
-      <div class="tears-header-resource tears-header-gg">
-        <div class="tears-header-resource-title"><strong>GG</strong><span>{{localize "TEARS.Resources.MentalHealth"}}</span></div>
-        {{#if editable}}
-          <input type="number" min="0" name="system.attributes.mentalHealth.value" value="{{system.attributes.mentalHealth.value}}" aria-label="{{localize 'TEARS.Resources.MentalHealth'}}">
-        {{else}}
-          <strong class="tears-header-resource-value">{{system.attributes.mentalHealth.value}}</strong>
-        {{/if}}
-        <span class="tears-header-resource-max">/ {{system.attributes.mentalHealth.max}}</span>
-        <div class="tears-resource-track"><span class="tears-mental-track" style="width: {{mentalHealthPercentage}}%"></span></div>
-      </div>
-      {{#if (eq actor.type "npc")}}
-        <div class="tears-npc-header-attacks" aria-label="NPC-Angriffe">
-          <button type="button" class="tears-npc-attack-orb" data-action="npcMeleeAttack" title="Nahkampfangriff würfeln">
-            <span class="tears-npc-attack-orb-label">Nahkampf</span>
-            <strong>AT {{system.attributes.combat.attackMelee}}</strong>
-          </button>
-          <button type="button" class="tears-npc-attack-orb" data-action="npcRangedAttack" title="Fernkampfangriff würfeln">
-            <span class="tears-npc-attack-orb-label">Fernkampf</span>
-            <strong>AT {{system.attributes.combat.attackRanged}}</strong>
-          </button>
-        </div>
-      {{/if}}
       {{#if (eq actor.type "character")}}
-        <button type="button" class="tears-initiative-button" data-action="openTearsRuleTools" title="Regelwerk-Werkzeuge"><i class="fas fa-book-medical"></i><span>Regelwerk</span></button>
+      <div class="fd-gauge fd-mental">
+        <label><i class="fas fa-brain"></i> <span>Psyche</span>
+          {{#if editable}}<input aria-label="Geistige Gesundheit" type="number" min="0" name="system.attributes.mentalHealth.value" value="{{system.attributes.mentalHealth.value}}">{{else}}<b>{{system.attributes.mentalHealth.value}}</b>{{/if}} <span>/ {{system.attributes.mentalHealth.max}}</span>
+        </label>
+        <div><i style="width:{{mentalHealthPercentage}}%"></i></div>
+      </div>
       {{/if}}
-      {{#if isGrappled}}
-        <button type="button" class="tears-initiative-button" data-action="grappleEscape"><i class="fas fa-hand-fist"></i><span>Freikämpfen</span></button>
-      {{/if}}
-      <button type="button" class="tears-initiative-button" data-action="rollInitiative">
-        <i class="fas fa-dice-d20"></i><span>{{localize "TEARS.Combat.RollInitiative"}}</span>
-      </button>
     </div>
-  </header>
+    <div class="fd-rail-actions">
+      <button type="button" class="fd-action fd-side-ini" data-action="rollInitiative"><i class="fas fa-stopwatch"></i> Initiative eintragen</button>
+      {{#if (eq actor.type "character")}}<button type="button" class="fd-action ghost" data-action="openTearsRuleTools"><i class="fas fa-book-open"></i> Regelwerk</button>{{/if}}
+    </div>
+  </aside>
+  <div class="fd-main">
+    <nav class="tabs tears-tabs fd-nav" data-group="primary" aria-label="Charakterbogen">
+      {{#each tabs}}
+        <button type="button" class="item control {{#if (eq ../activeTab tab)}}active{{/if}}" data-group="primary" data-tab="{{tab}}">
+          <i class="{{icon}}"></i><span>{{#if (and (eq ../actor.type "npc") (eq tab "details"))}}Gegner{{else}}{{localize label}}{{/if}}</span>
+        </button>
+      {{/each}}
+    </nav>
+    {{#if isGrappled}}
+      <section class="fd-danger"><div><b><i class="fas fa-skull"></i> Handgemenge · {{gripName}}</b><br>−5 auf Proben. Ein Treffer befreit dich.</div>
+        <button type="button" data-action="grappleEscape">Freikämpfen</button>
+        {{#if isGM}}<button type="button" data-action="clearGrapple" title="Handgemenge als Spielleitung beenden">Auflösen</button>{{/if}}
+      </section>
+    {{/if}}
+    <section class="sheet-body tears-sheet-body">
+      <div class="main-content tears-main-content">
+        <section class="tab-body tears-tab-body fd-pages">
+          <div class="tab details {{#if (eq activeTab 'details')}}active{{/if}}" data-group="primary" data-tab="details">
+          {{#if (eq actor.type "npc")}}
+            <div class="fd-page">
+              <div class="fd-heading"><h2>{{system.npc.archetype}}</h2><span>{{#if combatRound}}Runde {{combatRound}} · {{/if}}Gefahrenstufe {{system.npc.level}}</span></div>
+              <div class="fd-npc-buttons">
+                <button type="button" class="fd-action" data-action="npcMeleeAttack"><i class="fas fa-hand-fist"></i> Nahkampf · {{system.attributes.combat.attackMelee}} · {{system.npc.meleeDamage}}</button>
+                {{#if system.attributes.combat.attackRanged}}<button type="button" class="fd-action" data-action="npcRangedAttack"><i class="fas fa-crosshairs"></i> Fernkampf · {{system.attributes.combat.attackRanged}} · {{system.npc.rangedDamage}}</button>{{/if}}
+              </div>
+              <div class="fd-heading"><h3>Handgemenge</h3><span>Regelwerk · S. 43–45</span></div>
+              <div class="fd-sequence"><span><b>1</b> Angriff</span><span><b>2</b> Parade im Chat</span><span><b>3</b> Folgeangriff</span><span><b>4</b> Festhalten</span></div>
+              <div class="fd-npc-buttons">
+                <button type="button" class="fd-action blood" data-action="trauerndenAttack"><i class="fas fa-skull"></i> Trauernden-Angriff</button>
+                <button type="button" class="fd-action ghost" data-action="trauerndenBite"><i class="fas fa-teeth"></i> Biss {{#if heldName}}· {{heldName}}{{/if}}</button>
+                {{#if (and heldName isGM)}}<button type="button" class="fd-action ghost" data-action="clearGrapple">Griff lösen</button>{{/if}}
+              </div>
+              <p>Wähle ein Ziel und starte den Trauernden-Angriff. Hält der Gegner sein Opfer beim nächsten Angriff noch fest, kann er ohne weitere Parade zubeißen.</p>
+              <div class="fd-heading"><h3>{{system.npc.specialName}}</h3><span>PA {{combatData.pa}} · INI {{combatData.initiative}}</span></div>
+              <p>{{system.npc.specialDescription}}</p>
+              {{#if owner}}<details class="fd-guide"><summary>Profil und Kampfwerte bearbeiten</summary><div class="fd-npc-edit">
+              <label>Stufe<input name="system.npc.level" type="number" value="{{system.npc.level}}"></label>
+<label>Art<input name="system.npc.archetype" type="text" value="{{system.npc.archetype}}"></label>
+<label>Max. LE<input name="system.attributes.health.max" type="number" value="{{system.attributes.health.max}}"></label>
+<label>AT Nahkampf<input name="system.attributes.combat.attackMelee" type="number" value="{{system.attributes.combat.attackMelee}}"></label>
+<label>AT Fernkampf<input name="system.attributes.combat.attackRanged" type="number" value="{{system.attributes.combat.attackRanged}}"></label>
+<label>PA<input name="system.attributes.combat.parry" type="number" value="{{system.attributes.combat.parry}}"></label>
+<label>INI<input name="system.attributes.combat.initiative" type="number" value="{{system.attributes.combat.initiative}}"></label>
+<label>Schaden nah<input name="system.npc.meleeDamage" type="text" value="{{system.npc.meleeDamage}}"></label>
+<label>Schaden fern<input name="system.npc.rangedDamage" type="text" value="{{system.npc.rangedDamage}}"></label>
+<label>Fähigkeit<input name="system.npc.specialName" type="text" value="{{system.npc.specialName}}"></label>
+<label>Bewegung<input name="system.npc.movement" type="text" value="{{system.npc.movement}}"></label>
+<label>Effekt<textarea rows="3" name="system.npc.specialDescription">{{system.npc.specialDescription}}</textarea></label>
+<label>Notizen<textarea rows="3" name="system.npc.notes">{{system.npc.notes}}</textarea></label>
 
-  {{#if (eq actor.type "npc")}}
-    <section class="tears-npc-panel" style="padding: 0.75rem 1rem; border: 1px solid var(--color-border-light-2); border-radius: 8px; margin: 0.5rem 0;">
-      <h3><i class="fas fa-skull"></i> Monster-Kompendium · Level {{system.npc.level}} · {{system.npc.archetype}}</h3>
-      <div class="form-group"><label>Gefahrenstufe</label><input type="number" min="1" max="5" name="system.npc.level" value="{{system.npc.level}}"></div>
-      <div class="form-group"><label>Gegnerart</label><input type="text" name="system.npc.archetype" value="{{system.npc.archetype}}"></div>
-      <div class="form-group"><label>Lebensenergie</label><input type="number" min="0" name="system.attributes.health.value" value="{{system.attributes.health.value}}"> / <input type="number" min="0" name="system.attributes.health.max" value="{{system.attributes.health.max}}"></div>
-      <div class="form-group"><label>Nahkampf-AT</label><input type="number" name="system.attributes.combat.attackMelee" value="{{system.attributes.combat.attackMelee}}"><label>Fernkampf-AT</label><input type="number" name="system.attributes.combat.attackRanged" value="{{system.attributes.combat.attackRanged}}"><label>PA</label><input type="number" name="system.attributes.combat.parry" value="{{system.attributes.combat.parry}}"><label>INI</label><input type="number" name="system.attributes.combat.initiative" value="{{system.attributes.combat.initiative}}"></div>
-      <div class="form-group"><label>Nahkampfschaden</label><input type="text" name="system.npc.meleeDamage" value="{{system.npc.meleeDamage}}"><label>Fernkampfschaden</label><input type="text" name="system.npc.rangedDamage" value="{{system.npc.rangedDamage}}"></div>
-      <div class="form-group"><label>Spezialfähigkeit</label><input type="text" name="system.npc.specialName" value="{{system.npc.specialName}}"></div>
-      <div class="form-group"><label>Beschreibung / Effekt</label><textarea name="system.npc.specialDescription" rows="2">{{system.npc.specialDescription}}</textarea></div>
-      <div class="form-group"><label>Bewegung</label><input type="text" name="system.npc.movement" value="{{system.npc.movement}}"></div>
-      <div class="form-group"><label>Notizen</label><textarea name="system.npc.notes" rows="2">{{system.npc.notes}}</textarea></div>
-      <div class="tears-npc-rule-actions"><button type="button" data-action="trauerndenAttack"><i class="fas fa-skull"></i> Trauernden-Angriff (Folgeangriff / Handgemenge)</button><button type="button" data-action="trauerndenBite"><i class="fas fa-teeth"></i> Bissangriff / Infektion</button></div>
-    </section>
-  {{/if}}
-
-  <nav class="tabs tears-tabs" data-group="primary" aria-label="{{localize 'TEARS.Tabs.Character'}}">
-    {{#each tabs}}
-      <a class="item control {{#if (eq ../activeTab tab)}}active{{/if}}" data-group="primary" data-tab="{{tab}}" data-tooltip="{{localize label}}">
-        {{#if icon}}<i class="{{icon}}"></i>{{/if}}
-        {{#if svg}}<htbah-icon src="systems/tears/ui/icons/svg/{{svg}}.svg"></htbah-icon>{{/if}}
-        <span>{{localize label}}</span>
-      </a>
-    {{/each}}
-  </nav>
-
-  <section class="sheet-body tears-sheet-body">
-    <div class="main-content tears-main-content">
-      <section class="tab-body tears-tab-body">
-        <div class="tab details {{#if (eq activeTab 'details')}}active{{/if}}" data-group="primary" data-tab="details">
-          {{> "htbah.character-details"}}
-        </div>
+              </div></details>{{/if}}
+            </div>
+          {{else}}
+            {{> "htbah.character-details"}}
+          {{/if}}
+          </div>
         <div class="tab talents {{#if (eq activeTab 'talents')}}active{{/if}}" data-group="primary" data-tab="talents">
           {{> "htbah.character-talents"}}
         </div>
@@ -130,4 +110,5 @@
       <i class="fas fa-plus"></i>
     </button>
   </section>
+</div>
 </form>

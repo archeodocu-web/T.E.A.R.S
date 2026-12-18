@@ -1,98 +1,49 @@
-<section class="tears-character-overview">
-  <header class="tears-section-heading">
-    <div>
-      <span class="tears-eyebrow">T.E.A.R.S. / CHARACTER FILE</span>
-      <h2>{{localize "TEARS.Tabs.Character"}}</h2>
-    </div>
-    <div class="tears-character-meta"><span>{{system.details.profession}}</span></div>
-  </header>
-
-  <details class="tears-point-guide">
-    <summary><i class="fas fa-book-open"></i> {{localize "TEARS.PointGuide.Title"}}</summary>
-    <div class="tears-point-guide-grid">
-      <section><h4>{{localize "TEARS.PointGuide.AttributesTitle"}}</h4><p>{{localize "TEARS.PointGuide.AttributesText"}}</p></section>
-      <section><h4>{{localize "TEARS.PointGuide.TalentsTitle"}}</h4><p>{{localize "TEARS.PointGuide.TalentsText"}}</p></section>
-      <section><h4>{{localize "TEARS.PointGuide.WeaponTitle"}}</h4><p>{{localize "TEARS.PointGuide.WeaponText"}}</p></section>
-      <section><h4>{{localize "TEARS.PointGuide.ChecksTitle"}}</h4><p>{{localize "TEARS.PointGuide.ChecksText"}}</p></section>
-    </div>
-    <p class="tears-point-guide-note"><i class="fas fa-info-circle"></i> {{localize "TEARS.PointGuide.ManualNote"}}</p>
-  </details>
-
-  <section class="tears-panel">
-    <div class="tears-panel-heading"><h3>{{localize "TEARS.Attributes.Title"}}</h3><span>{{localize "TEARS.Attributes.RollHint"}}</span></div>
-    <div class="tears-attribute-grid">
-      {{#each config.attributes as |attribute key|}}
-        <div class="tears-attribute-card">
-          <button type="button" class="tears-attribute-roll" data-action="rollAttribute" data-attribute="{{key}}" title="{{localize 'TEARS.Attributes.Roll'}}: {{localize attribute.label}}">
-            <span class="tears-attribute-abbr">{{attribute.abbreviation}}</span>
-            <span class="tears-attribute-name">{{localize attribute.label}}</span>
-          </button>
-          {{#if @root.editable}}
-            <input type="number" min="0" step="1" name="system.attributes.{{key}}" value="{{lookup @root.system.attributes key}}" aria-label="{{localize attribute.label}}">
-          {{else}}
-            <strong class="tears-attribute-value">{{lookup @root.system.attributes key}}</strong>
-          {{/if}}
-        </div>
-      {{/each}}
-    </div>
-    <p class="tears-rule-hint">{{localize "TEARS.Attributes.CreationHint"}}</p>
-  </section>
-
-  <div class="tears-resource-grid">
-    <section class="tears-panel tears-resource-panel">
-      <div class="tears-panel-heading"><h3>{{localize "TEARS.Resources.LifeEnergy"}}</h3><span>LE</span></div>
-      <div class="tears-resource-number">
-        {{#if editable}}
-          <input type="number" min="0" name="system.attributes.health.value" value="{{system.attributes.health.value}}" aria-label="{{localize 'TEARS.Resources.Current'}}">
-        {{else}}
-          <strong>{{system.attributes.health.value}}</strong>
-        {{/if}}
-        <span>/ {{system.attributes.health.max}}</span>
+<div class="fd-page">
+  <div class="fd-heading"><h2>Grundattribute</h2><span><i class="fas fa-dice-d20"></i> Attribut anklicken zum Würfeln</span></div>
+  <div class="fd-attributes">
+    {{#each config.attributes as |attribute key|}}
+      <div class="fd-trait">
+        <button type="button" data-action="rollAttribute" data-attribute="{{key}}" title="{{localize attribute.label}} würfeln">
+          <span>{{attribute.abbreviation}}</span>
+          {{#unless @root.editable}}<b>{{lookup @root.system.attributes key}}</b>{{/unless}}
+          <i class="fas fa-dice-d20"></i>
+        </button>
+        {{#if @root.editable}}<input aria-label="{{localize attribute.label}}" type="number" min="0" name="system.attributes.{{key}}" value="{{lookup @root.system.attributes key}}">{{/if}}
+        <small>{{localize attribute.label}}</small>
       </div>
-      <div class="tears-resource-track"><span class="tears-life-track" style="width: {{healthPercentage}}%"></span></div>
-      <small>{{localize "TEARS.Resources.LifeFormula"}}</small>
-    </section>
-    <section class="tears-panel tears-resource-panel">
-      <div class="tears-panel-heading"><h3>{{localize "TEARS.Resources.MentalHealth"}}</h3><span>GG</span></div>
-      <div class="tears-resource-number">
-        {{#if editable}}
-          <input type="number" min="0" name="system.attributes.mentalHealth.value" value="{{system.attributes.mentalHealth.value}}" aria-label="{{localize 'TEARS.Resources.Current'}}">
-        {{else}}
-          <strong>{{system.attributes.mentalHealth.value}}</strong>
-        {{/if}}
-        <span>/ {{system.attributes.mentalHealth.max}}</span>
-      </div>
-      <div class="tears-resource-track"><span class="tears-mental-track" style="width: {{mentalHealthPercentage}}%"></span></div>
-      <small>{{localize "TEARS.Resources.MentalFormula"}}</small>
-    </section>
+    {{/each}}
   </div>
-
-  <section class="tears-panel tears-state-panel">
-    <div class="tears-panel-heading"><h3>Zustand nach T.E.A.R.S.</h3><span>Automatisch aus LE / GG</span></div>
-    <div class="tears-state-list">
-      {{#if tearsInfection}}{{#if handCanAmputate}}<span class="tears-state-tag is-danger">Infizierte Hände – Amputation kann die Ausbreitung stoppen</span>{{else}}<span class="tears-state-tag is-danger">Infiziert: {{tearsInfection.location}} – Verwandlung unvermeidlich</span>{{/if}}{{/if}}
-      {{#if tearsStates.exhausted}}<span class="tears-state-tag">Erschöpft · LE unter 50 % (−2 auf Proben)</span>{{/if}}
-      {{#if tearsStates.severelyWounded}}<span class="tears-state-tag is-danger">Schwer verletzt · LE unter 20 (−5; kann nicht selbst aufstehen, benötigt Hilfe)</span>{{/if}}
-      {{#if tearsStates.ongoingFear}}<span class="tears-state-tag">Anhaltende Angst · GG unter 50 %</span>{{/if}}
-      {{#if tearsStates.muffensausen}}<span class="tears-state-tag">Muffensausen · GG unter 40 (−1)</span>{{/if}}
-      {{#if tearsStates.confused}}<span class="tears-state-tag">Verwirrt · GG unter 30 (+2 benötigte Talentpunkte; Selbstverletzung möglich)</span>{{/if}}
-      {{#if tearsStates.paranoia}}<span class="tears-state-tag">Paranoia · GG unter 20 (−3)</span>{{/if}}
-      {{#if tearsStates.panic}}<span class="tears-state-tag is-danger">Panik · GG unter 10 (keine Prüfungen; Bewegung nur mit Gewalt)</span>{{/if}}
-      {{#if tearsStates.madness}}<span class="tears-state-tag is-danger">GG 0 · nicht mehr spielfähig</span>{{/if}}
-      {{#unless tearsStates.exhausted}}{{#unless tearsStates.severelyWounded}}{{#unless tearsStates.ongoingFear}}{{#unless tearsStates.muffensausen}}{{#unless tearsStates.confused}}{{#unless tearsStates.paranoia}}{{#unless tearsStates.panic}}<span class="tears-state-tag is-clear">Keine regeltechnischen Zustandsmali</span>{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}
+  <div class="fd-heading"><h3>Kampfwerte</h3><span>{{paLabel}}</span></div>
+  <div class="fd-stats">
+    <span><i class="fas fa-hand-fist"></i> Nahkampf <b>{{combatData.atn}}</b></span>
+    <span><i class="fas fa-shield"></i> Parade <b>{{combatData.pa}}</b></span>
+    <span><i class="fas fa-crosshairs"></i> Distanz <b>{{combatData.atd}}</b></span>
+    <span><i class="fas fa-stopwatch"></i> Initiative <b>{{combatData.initiative}}</b></span>
+  </div>
+  <div class="fd-heading"><h3>Verfassung</h3><span>{{#if tearsStates.panic}}Proben gesperrt{{else}}{{#if hasPenalty}}−{{penalty}} auf Einzelproben{{else}}Keine Abzüge{{/if}}{{/if}}</span></div>
+  <div class="fd-states">
+      {{#if tearsInfection}}{{#if handCanAmputate}}<span class="fd-tag is-danger">Infizierte Hände – Amputation kann die Ausbreitung stoppen</span>{{else}}<span class="fd-tag is-danger">Infiziert: {{tearsInfection.location}} – Verwandlung unvermeidlich</span>{{/if}}{{/if}}
+      {{#if tearsStates.exhausted}}<span class="fd-tag">Erschöpft · LE unter 50 % (−2 auf Proben)</span>{{/if}}
+      {{#if tearsStates.severelyWounded}}<span class="fd-tag is-danger">Schwer verletzt · LE unter 20 (−5)</span>{{/if}}
+      {{#if tearsStates.ongoingFear}}<span class="fd-tag">Anhaltende Angst · GG unter 50 %</span>{{/if}}
+      {{#if tearsStates.muffensausen}}<span class="fd-tag">Muffensausen · GG unter 40 (−1)</span>{{/if}}
+      {{#if tearsStates.confused}}<span class="fd-tag">Verwirrt · GG unter 30 (+2 benötigte Talentpunkte; Selbstverletzung möglich)</span>{{/if}}
+      {{#if tearsStates.paranoia}}<span class="fd-tag">Paranoia · GG unter 20 (−3)</span>{{/if}}
+      {{#if tearsStates.panic}}<span class="fd-tag is-danger">Panik · GG unter 10 (keine Prüfungen; Bewegung nur mit Gewalt)</span>{{/if}}
+      {{#if tearsStates.madness}}<span class="fd-tag is-danger">GG 0 · nicht mehr spielfähig</span>{{/if}}
+      {{#if isGrappled}}<span class="fd-tag is-danger">Festgehalten · −5</span>{{else}}{{#unless tearsInfection}}{{#unless tearsStates.exhausted}}{{#unless tearsStates.severelyWounded}}{{#unless tearsStates.ongoingFear}}{{#unless tearsStates.muffensausen}}{{#unless tearsStates.confused}}{{#unless tearsStates.paranoia}}{{#unless tearsStates.panic}}<span class="fd-tag is-clear">Stabil</span>{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/unless}}{{/if}}
     </div>
-    <div class="tears-rule-actions">{{#if handCanAmputate}}<button type="button" data-action="amputateHand"><i class="fas fa-hand-scissors"></i> Infizierte Hand amputieren</button>{{/if}}<button type="button" data-action="openTearsRest"><i class="fas fa-bed"></i> Schlaf / Regeneration</button><button type="button" data-action="openTearsCalm"><i class="fas fa-heart"></i> Beruhigen / Angst lindern</button>{{#if isGM}}<button type="button" data-action="openTearsGMCheck"><i class="fas fa-eye-slash"></i> SL-Probe / Modifikator</button>{{/if}}</div>
-  </section>
-  <section class="tears-panel">
-    <div class="tears-panel-heading"><h3>{{localize "TEARS.Details.Background"}}</h3></div>
-    <div class="tears-character-fields">
+    <div class="fd-actions">{{#if handCanAmputate}}<button type="button" data-action="amputateHand"><i class="fas fa-hand-scissors"></i> Infizierte Hand amputieren</button>{{/if}}<button type="button" data-action="openTearsRest"><i class="fas fa-bed"></i> Schlaf / Regeneration</button><button type="button" data-action="openTearsCalm"><i class="fas fa-heart"></i> Beruhigen / Angst lindern</button>{{#if isGM}}<button type="button" data-action="openTearsGMCheck"><i class="fas fa-eye-slash"></i> SL-Probe / Modifikator</button>{{/if}}</div>
+
+  <div class="fd-heading"><h3>Vor dem Ausbruch</h3><span>Beruf &amp; Spezifika</span></div>
+  <div class="fd-fields">
       <label>{{localize "TEARS.Details.ProfessionCategory"}}
         {{#if editable}}
           <select name="system.details.professionCategory"><option value="">—</option>{{#each config.professionCategories as |label key|}}<option value="{{key}}" {{#if (eq ../system.details.professionCategory key)}}selected{{/if}}>{{localize label}}</option>{{/each}}</select>
         {{else}}<span>{{localize (lookup config.professionCategories system.details.professionCategory)}}</span>{{/if}}
       </label>
       {{#if system.details.professionCategory}}
-        <div class="tears-profession-profile">
+        <div class="fd-profile">
           <small>{{localize "TEARS.Details.ProfessionProfile"}}</small>
           <div>
             {{#each (lookup config.professionAttributeProfiles system.details.professionCategory) as |value key|}}
@@ -110,16 +61,26 @@
       <label>{{localize "TEARS.Details.HobbyTwo"}}
         {{#if editable}}<input type="text" name="system.details.hobbyTwo" value="{{system.details.hobbyTwo}}">{{else}}<span>{{system.details.hobbyTwo}}</span>{{/if}}
       </label>
-      {{#if system.details.professionTalent}}<div class="tears-hobby-assignment"><small>Beruflicher Grundwert 5</small><strong>{{system.details.professionTalent}}</strong></div>{{/if}}
-      {{#if system.details.hobbyOneTalent}}<div class="tears-hobby-assignment"><small>Hobbybonus +5</small><strong>{{system.details.hobbyOneTalent}}</strong></div>{{/if}}
-      {{#if system.details.hobbyTwoTalent}}<div class="tears-hobby-assignment"><small>Hobbybonus +3</small><strong>{{system.details.hobbyTwoTalent}}</strong></div>{{/if}}
+      {{#if system.details.professionTalent}}<div class="fd-bonus"><small>Beruflicher Grundwert 5</small><strong>{{system.details.professionTalent}}</strong></div>{{/if}}
+      {{#if system.details.hobbyOneTalent}}<div class="fd-bonus"><small>Hobbybonus +5</small><strong>{{system.details.hobbyOneTalent}}</strong></div>{{/if}}
+      {{#if system.details.hobbyTwoTalent}}<div class="fd-bonus"><small>Hobbybonus +3</small><strong>{{system.details.hobbyTwoTalent}}</strong></div>{{/if}}
       <label>{{localize "TEARS.Details.PositiveSpecificum"}}
         {{#if editable}}<input type="text" name="system.details.positiveSpecificum" value="{{system.details.positiveSpecificum}}">{{else}}<span>{{system.details.positiveSpecificum}}</span>{{/if}}
       </label>
       <label>{{localize "TEARS.Details.NegativeSpecificum"}}
         {{#if editable}}<input type="text" name="system.details.negativeSpecificum" value="{{system.details.negativeSpecificum}}">{{else}}<span>{{system.details.negativeSpecificum}}</span>{{/if}}
       </label>
-      {{#if system.details.hobbyNegativeSpecificum}}<div class="tears-hobby-assignment"><small>Zusätzlicher Hobby-Nachteil</small><strong>{{system.details.hobbyNegativeSpecificum}}</strong></div>{{/if}}
+      {{#if system.details.hobbyNegativeSpecificum}}<div class="fd-bonus"><small>Zusätzlicher Hobby-Nachteil</small><strong>{{system.details.hobbyNegativeSpecificum}}</strong></div>{{/if}}
     </div>
-  </section>
-</section>
+  
+  <details class="fd-guide">
+    <summary><i class="fas fa-book-open"></i> {{localize "TEARS.PointGuide.Title"}}</summary>
+    <div class="tears-point-guide-grid">
+      <section><h4>{{localize "TEARS.PointGuide.AttributesTitle"}}</h4><p>{{localize "TEARS.PointGuide.AttributesText"}}</p></section>
+      <section><h4>{{localize "TEARS.PointGuide.TalentsTitle"}}</h4><p>{{localize "TEARS.PointGuide.TalentsText"}}</p></section>
+      <section><h4>{{localize "TEARS.PointGuide.WeaponTitle"}}</h4><p>{{localize "TEARS.PointGuide.WeaponText"}}</p></section>
+      <section><h4>{{localize "TEARS.PointGuide.ChecksTitle"}}</h4><p>{{localize "TEARS.PointGuide.ChecksText"}}</p></section>
+    </div>
+    <p class="tears-point-guide-note"><i class="fas fa-info-circle"></i> {{localize "TEARS.PointGuide.ManualNote"}}</p>
+  </details>
+</div>

@@ -1,13 +1,5 @@
 <form class="tears-builder-form" data-builder-form autocomplete="off" novalidate>
-  <header class="tears-builder-header">
-    <div class="tears-builder-mark"><i class="fas fa-compass-drafting"></i></div>
-    <div class="tears-builder-title">
-      <span class="tears-eyebrow">T.E.A.R.S. / CHARACTER CREATION</span>
-      <h1>Charaktererschaffung</h1>
-      <p>Geführte Erstellung nach dem T.E.A.R.S.-Regelwerk</p>
-    </div>
-    <div class="tears-builder-rule-stamp">REGELWERK<br><strong>23 SEITEN</strong></div>
-  </header>
+  <header class="out-head"><img src="systems/tears/assets/field/tears.png" alt="T.E.A.R.S."><h2>Charaktererschaffung</h2><span>Personalakte</span></header>
 
   <nav class="tears-builder-progress" aria-label="Erstellungsschritte">
     {{#each steps as |step|}}
@@ -118,13 +110,13 @@
             <label class="tears-builder-attribute-card">
               <span class="tears-builder-attribute-abbr">{{attribute.abbreviation}}</span>
               <span class="tears-builder-attribute-name">{{attribute.label}}</span>
-              <small>Start {{attribute.base}} · +{{attribute.increase}} · Kosten {{attribute.cost}} AP</small>
+              <small data-attr-cost="{{attribute.key}}">Start {{attribute.base}} · +{{attribute.increase}} · Kosten {{attribute.cost}} AP</small>
               <input type="number" min="{{attribute.base}}" max="19" step="1" data-field="attributes.{{attribute.key}}" value="{{attribute.value}}">
             </label>
           {{/each}}
         </div>
         <section class="tears-builder-card">
-          <h3>Steigerungskosten</h3>
+          <h3>Deine Werte</h3><div class="field-derived" data-derived></div><h3>Steigerungskosten</h3>
           <div class="tears-builder-cost-table">
             <span>Bis einschließlich 14</span><strong>1 Punkt je Steigerung</strong>
             <span>Über 14 bis 17</span><strong>2 Punkte je Steigerung</strong>
@@ -140,7 +132,7 @@
         <div class="tears-builder-section-title">
           <span>03 / TALENTE & SPEZIFIKA</span>
           <h2>Verteile deine Talentpunkte</h2>
-          <p>Jede Talentgruppe beginnt mit 10 TP. Berufsboni, deine Verteilung der 5 freien Berufspunkte und positive bzw. negative Spezifika verändern die Gruppenbudgets. Das berufstypische Talent erhält einen Grundwert von 5; Hobbys geben +5 bzw. +3 auf die zugeordneten Talente.</p>
+          <p>Jede Gruppe startet mit 10 TP plus Berufsboni. Trage unten nur die gekauften Steigerungen ein. Der Grundwert 5 für das Berufstalent, die freien Berufspunkte und die Hobbyboni zählen zusätzlich.</p>
         </div>
 
         <section class="tears-builder-card tears-builder-variable-card">
@@ -164,19 +156,19 @@
         <div class="tears-builder-field-grid">
           <label class="tears-builder-field">
             <span>Positives Spezifikum</span>
-            <select data-field="positiveSpecificum"><option value="">Spezifikum wählen …</option>{{#each positiveOptions as |option|}}<option value="{{option.name}}" {{#if option.selected}}selected{{/if}}>{{option.name}} · {{option.group}} · +{{option.points}} TP</option>{{/each}}</select>
-            <small>Ein positives Spezifikum erhöht das Talentpunktebudget seiner Rubrik um den angegebenen Wert.</small>
+            <select data-field="positiveSpecificum"><option value="">Spezifikum wählen …</option>{{#each positiveOptions as |option|}}<option value="{{option.name}}" {{#if option.selected}}selected{{/if}}>{{option.name}} · {{option.group}} · {{option.points}} TP</option>{{/each}}</select>
+            <small>Der Vorteil kostet Punkte aus der gewählten Talentgruppe.</small>
           </label>
           <label class="tears-builder-field">
             <span>Negatives Spezifikum</span>
             <select data-field="negativeSpecificum"><option value="">Spezifikum wählen …</option>{{#each negativeOptions as |option|}}<option value="{{option.name}}" {{#if option.selected}}selected{{/if}}>{{option.name}} · {{option.group}} · {{option.points}} TP</option>{{/each}}</select>
-            <small>Negativer Berufs-Malus: {{professionNegativeGroup}}. Verwendete Rubrik für diese Auswahl: {{requiredNegativeGroup}}.</small>
+            <small>Der berufliche Nachteil gibt 3 oder 5 TP. Vorgabe für die Gruppe · {{requiredNegativeGroup}}</small>
           </label>
           {{#if hobbyRequiresSeparateNegative}}
             <label class="tears-builder-field tears-builder-field--wide">
               <span>Zusätzlicher Hobby-Nachteil · {{hobbyOneGroup}}</span>
               <select data-field="hobbyNegativeSpecificum"><option value="">Nachteil aus der Hobby-Rubrik wählen …</option>{{#each hobbyNegativeOptions as |option|}}<option value="{{option.name}}" {{#if option.selected}}selected{{/if}}>{{option.name}} · {{option.points}} TP</option>{{/each}}</select>
-              <small>Die Hobbyregel verlangt einen Nachteil aus derselben Rubrik wie das erste Hobby. Da die Berufsregel eine andere Rubrik vorgibt, wird diese Einschränkung hier separat festgehalten.</small>
+              <small>Das erste Hobby verlangt einen eigenen Nachteil in derselben Gruppe. Dafür gibt es keine weiteren TP.</small>
             </label>
           {{/if}}
         </div>
@@ -184,11 +176,11 @@
         <div class="tears-builder-talent-groups">
           {{#each groupData as |group|}}
             <section class="tears-builder-group-card">
-              <header><div><span class="tears-builder-group-mark">{{group.abbreviation}}</span><div><h3>{{group.label}}</h3><small data-live-group-remaining="{{group.key}}">{{group.spent}} / {{group.budget}} TP · {{group.remaining}} übrig</small></div></div><strong data-live-group-budget="{{group.key}}">{{group.budget}} TP</strong></header>
+              <header class="out-head"><img src="systems/tears/assets/field/tears.png" alt="T.E.A.R.S."><h2>Charaktererschaffung</h2><span>Personalakte</span></header>
               <div class="tears-builder-talent-list">
                 {{#each group.talents as |talent|}}
                   <label class="tears-builder-talent-row">
-                    <span><strong>{{talent.name}}</strong><small>{{#if talent.weapon}}Waffentalent · 2 TP je Talentpunkt{{else}}{{talent.attributes}}{{/if}}{{#if talent.professionFloor}} · Berufsgrundwert 5{{/if}}{{#if talent.variableProfessionBonus}} · Variable Berufspunkte +{{talent.variableProfessionBonus}}{{/if}}{{#if talent.hobbyBonus}} · Hobbybonus +{{talent.hobbyBonus}}{{/if}} · Effektiver Wert {{talent.effectiveValue}}</small></span>
+                    <span><strong>{{talent.name}}</strong><small>{{#if talent.weapon}}Waffentalent · 2 TP je Talentpunkt{{else}}{{talent.attributes}}{{/if}}{{#if talent.professionFloor}} · Berufsgrundwert 5{{/if}}{{#if talent.variableProfessionBonus}} · Variable Berufspunkte +{{talent.variableProfessionBonus}}{{/if}}{{#if talent.hobbyBonus}} · Hobbybonus +{{talent.hobbyBonus}}{{/if}} · Wert <b data-earned="{{talent.index}}">{{talent.effectiveValue}}</b></small></span>
                     <input type="number" min="0" step="1" data-field="talents.{{talent.index}}" value="{{talent.value}}" aria-label="Talentwert {{talent.name}}">
                   </label>
                 {{/each}}
