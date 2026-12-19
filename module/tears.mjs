@@ -1,3 +1,4 @@
+import { migrateLegacyMonsterNames } from "./helpers/legacy-monster-names.mjs";
 // HowToBeAHero v0.1 — Foundry initialization, based on the HTBAH architecture.
 
 // Import document classes.
@@ -506,6 +507,11 @@ Hooks.once('ready', async function () {
   installTearsCharacterBuilder();
   installTearsNPCGeneratorButton();
   await initializeTearsCompendiums();
+  try {
+    await migrateLegacyMonsterNames();
+  } catch (error) {
+    console.error("T.E.A.R.S. | Alte Gegnernamen konnten nicht vollständig aktualisiert werden.", error);
+  }
   console.log("T.E.A.R.S. | System fully ready and character builder registered");
 });
 

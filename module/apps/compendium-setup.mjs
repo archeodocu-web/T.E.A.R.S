@@ -1,3 +1,4 @@
+import { legacyMonsterNameChanges } from "../helpers/legacy-monster-names.mjs";
 /**
  * T.E.A.R.S. compendium bootstrap.
  * Creates real, persistent World Compendium packs and keeps monster entries in
@@ -124,6 +125,12 @@ async function seedMonsterPack(pack) {
   for (const [level, name] of Object.entries(LEVEL_FOLDERS)) folders[level] = await ensurePackFolder(pack, name);
 
   const existingDocs = await pack.getDocuments();
+  // Repair the stored archetype and description even if the display name was
+  // already translated by an earlier version.
+  for (const doc of existingDocs) {
+    const changes = legacyMonsterNameChanges(doc);
+    if (Object.keys(changes).length) await doc.update(changes);
+  }
   const byName = new Map(existingDocs.map(doc => [doc.name, doc]));
   const createData = [];
   for (const monster of MONSTERS) {
