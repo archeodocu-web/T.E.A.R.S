@@ -52,7 +52,6 @@ It serves as a place to collect, organize and document project-related resources
 T.E.A.R.S. was created by Hauke Gerdes and presented by Rocket Beans TV.
 
 This repository is an independent community project and is not an official Rocket Beans TV release. All original rights to T.E.A.R.S., its setting, characters and associated materials remain with their respective owners.
-
-<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/77e0e2fd-7795-434f-9fb6-97ff06b68175" />
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/c3272416-326d-4c51-a5f6-92ff83aafe14" />
 
 
