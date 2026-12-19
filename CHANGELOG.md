@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- „Slowfer“ wird bei bestehenden Schlurfern auch in den gespeicherten Hintergrund- und Gegnerangaben korrigiert. Der Abgleich erfasst Weltakteure, Szenentokens und das Gegnerkompendium.
+
 ## 0.2.2
 
 - Der bisherige Kompaktschalter öffnet die Kampfansicht. Lebensenergie und Psyche bleiben beim Scrollen sichtbar. Zurück zum Bogen stellt Fenster und Reiter wieder her.
